@@ -10,7 +10,11 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 | `frames.py` | `FrameId` and `parseFrameName`: `A1`, `A.0001` and `A_0001` all mean level `A`, frame 1 |
 | `library.py` | `FrameLibrary`: scans a folder for PNGs, `find` (exact frame), `search` (filter) and `categoryCounts`, all optionally limited to a category |
 | `session.py` | `ProjectSession`: one open project; opens frames, exports, reports through a `say` callback |
-| `editor.py` | `ExternalEditor`: starts the editor program; detects Krita |
+| `editor.py` | `ExternalEditor`: starts an editor program (PNG editor and SVG editor use the same class); detects Krita and Inkscape |
+| `svg.py` | `svgPathFor` (SVG next to the PNG), `readPngBytes`, `parsePngSize` (from the PNG header) and `buildSvgText` (SVG of that size, optionally with the PNG embedded as base64) |
+| `svg_workflow.py` | `SvgWorkflow`: create and edit (each with or without the embedded image), delete and compile; the SVG editor and the renderer come in as callbacks |
+| `svg_renderer.py` | `SvgRenderer`: runs Inkscape (`--export-type=png --export-filename`) to render an SVG over its PNG |
+| `deletion.py` | `deletePath`: deletes one file and returns `(deleted, message)`; used for PNGs and SVGs |
 | `exporter.py` | `exportFiles`: copies PNGs, keeps names unique |
 | `config.py` | Immutable `Config` and `ConfigStore` (JSON file, defaults generated if missing) |
 | `paging.py` | `pageCount`, `clampPage`, `slicePage`: pure paging helpers |

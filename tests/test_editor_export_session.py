@@ -2,6 +2,7 @@ from tahomer.editor import ExternalEditor
 from tahomer.exporter import exportFiles
 from tahomer.library import makeFrameFile
 from tahomer.session import ProjectSession
+from tahomer.svg_workflow import SvgWorkflow
 from tests.support import TempDirTestCase
 
 
@@ -21,6 +22,10 @@ class ExternalEditorTest(TempDirTestCase):
     def test_unconfiguredEditorFails(self):
         opened, _ = ExternalEditor(()).open("A.png")
         self.assertFalse(opened)
+
+    def test_notConfiguredMessageIsCustomizable(self):
+        _, message = ExternalEditor((), notConfiguredMessage="none").open("A.svg")
+        self.assertEqual(message, "none")
 
     def test_missingProgramFailsWithMessage(self):
         def failingLauncher(arguments):
@@ -48,7 +53,8 @@ class ProjectSessionTest(TempDirTestCase):
         self.touch("B.0002.png")
         self.opened = []
         self.said = []
-        self.session = ProjectSession(self.root, self.fakeOpen, self.said.append)
+        svg = SvgWorkflow(self.fakeOpen, lambda svgPath, pngPath: (True, "compiled"))
+        self.session = ProjectSession(self.root, self.fakeOpen, self.said.append, svg)
 
     def fakeOpen(self, path):
         self.opened.append(path.name)

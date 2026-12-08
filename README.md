@@ -1,6 +1,6 @@
 # Tahomer
 
-Browse the PNG frames of a Tahoma2D project, open any frame in an external editor (Krita by default) and export frames. No dependencies: only the Python standard library (tkinter).
+Browse the PNG frames of a Tahoma2D project, open any frame in an external editor (Krita by default), keep an SVG next to a frame (Inkscape by default) and export frames. No dependencies: only the Python standard library (tkinter).
 
 ## Run
 
@@ -20,6 +20,12 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 - Type a frame name in the Frame box and press Enter or click Search. Typing alone does not search. `A1`, `A 1`, `A-1` and `A.0001` all find the same frame (`A.0001.png` as well as `A1.png`), and `A` lists every frame of level A. Search only looks inside the chosen folder.
 - Open in editor opens the typed frame (for example `A1`) directly in the editor. If several files match, search for it and double-click the one you want.
 - Double-click a thumbnail, or right-click it for Open, Copy name, Copy file name, Copy path. Delete... removes the file from disk after a confirmation (it cannot be undone; a scene that uses the frame will show it as missing). Thumbnails are captioned in the same `A 3` form that Copy name copies.
+- Right-click a frame for the SVG actions. The SVG always sits next to the PNG with the same name (`A.0001.png` and `A.0001.svg`). SVG files are not listed and have no thumbnails.
+  - Create SVG writes an empty SVG with the PNG's size (replaces an existing one after a confirmation). Create SVG with image also embeds the PNG as base64 in a locked layer named Original, so the SVG does not depend on the PNG file any more.
+  - Edit SVG opens the SVG in the SVG editor, creating it first if it does not exist. Edit SVG with image does the same and embeds the PNG when it has to create the SVG; an existing SVG is opened as it is.
+  - Delete SVG... removes the SVG after a confirmation; the PNG stays.
+  - Compile from SVG renders the SVG with Inkscape and replaces the PNG, so Tahoma2D shows the result. The background is transparent. An embedded Original layer is rendered too; hide it in Inkscape if you only want the drawing.
+  - File > Set SVG editor... changes the SVG editor. Compile from SVG runs the program of this setting, so it must be Inkscape.
 - Export results... copies all results of the current search (every page) to a folder you choose.
 - Thumbnails refresh when the window gets focus again (for example after saving in Krita).
 ## Configuration

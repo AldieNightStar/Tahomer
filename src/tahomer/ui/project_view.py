@@ -21,6 +21,10 @@ class ProjectViewActions:
     search: Callable
     openText: Callable
     openFile: Callable
+    createSvg: Callable
+    editSvg: Callable
+    compileSvg: Callable
+    deleteSvg: Callable
     export: Callable
     delete: Callable
     refresh: Callable
@@ -143,10 +147,28 @@ class ProjectView(ttk.Frame):
 
     def _showMenu(self, frameFile, event):
         menu = tk.Menu(self, tearoff=False)
-        menu.add_command(label="Open in editor", command=lambda: self._actions.openFile(frameFile))
-        menu.add_command(label="Copy name", command=lambda: self._copyToClipboard(frameFile.frameId.label))
-        menu.add_command(label="Copy file name", command=lambda: self._copyToClipboard(frameFile.path.name))
-        menu.add_command(label="Copy path", command=lambda: self._copyToClipboard(str(frameFile.path)))
+        self._addEditItems(menu, frameFile)
+        menu.add_separator()
+        self._addCopyItems(menu, frameFile)
         menu.add_separator()
         menu.add_command(label="Delete...", command=lambda: self._actions.delete(frameFile))
         menu.tk_popup(event.x_root, event.y_root)
+
+    def _addEditItems(self, menu, frameFile):
+        actions = self._actions
+        menu.add_command(label="Open in editor", command=lambda: actions.openFile(frameFile))
+        menu.add_command(label="Create SVG", command=lambda: actions.createSvg(frameFile, False))
+        menu.add_command(
+            label="Create SVG with image", command=lambda: actions.createSvg(frameFile, True)
+        )
+        menu.add_command(label="Edit SVG", command=lambda: actions.editSvg(frameFile, False))
+        menu.add_command(
+            label="Edit SVG with image", command=lambda: actions.editSvg(frameFile, True)
+        )
+        menu.add_command(label="Compile from SVG", command=lambda: actions.compileSvg(frameFile))
+        menu.add_command(label="Delete SVG...", command=lambda: actions.deleteSvg(frameFile))
+
+    def _addCopyItems(self, menu, frameFile):
+        menu.add_command(label="Copy name", command=lambda: self._copyToClipboard(frameFile.frameId.label))
+        menu.add_command(label="Copy file name", command=lambda: self._copyToClipboard(frameFile.path.name))
+        menu.add_command(label="Copy path", command=lambda: self._copyToClipboard(str(frameFile.path)))

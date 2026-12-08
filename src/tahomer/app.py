@@ -2,9 +2,11 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from tahomer.config import ConfigStore
-from tahomer.editor import FILE_PLACEHOLDER, ExternalEditor
+from tahomer.config import Config, ConfigStore
+from tahomer.editor import FILE_PLACEHOLDER, SVG_NOT_CONFIGURED_MESSAGE, ExternalEditor
 from tahomer.session import ProjectSession
+from tahomer.svg_renderer import SvgRenderer
+from tahomer.svg_workflow import SvgWorkflow
 from tahomer.thumbnails import ThumbnailCache
 from tahomer.ui.project_view import ProjectView, ProjectViewActions
 from tahomer.ui.start_view import StartView
@@ -13,6 +15,7 @@ WINDOW_TITLE = "Tahomer"
 WINDOW_SIZE = "1000x680"
 STATUS_PADDING = 4
 DELETE_TITLE = "Delete file"
+REPLACE_SVG_TITLE = "Replace SVG"
 
 
 class TahomerApp:
@@ -46,6 +49,7 @@ class TahomerApp:
         fileMenu.add_command(label="Open project folder...", command=self._browseProject)
         fileMenu.add_command(label="Recent projects", command=self._showStart)
         fileMenu.add_command(label="Set editor...", command=self._chooseEditor)
+        fileMenu.add_command(label="Set SVG editor...", command=self._chooseSvgEditor)
         fileMenu.add_command(label="Show config location", command=self._showConfigPath)
         fileMenu.add_separator()
         fileMenu.add_command(label="Quit", command=self._window.destroy)
@@ -75,7 +79,8 @@ class TahomerApp:
             self._say(f"Folder not found: {path}")
             return
         self._saveConfig(self._config.withRecentProject(str(path)))
-        session = ProjectSession(path, self._openInEditor, self._say)
+        svg = SvgWorkflow(self._openInSvgEditor, self._renderSvg)
+        session = ProjectSession(path, self._openInEditor, self._say, svg)
         self._window.title(f"{WINDOW_TITLE} - {path}")
         self._showView(self._buildProjectView(session))
 
@@ -85,6 +90,10 @@ class TahomerApp:
             search=session.search,
             openText=session.openFrame,
             openFile=session.openFile,
+            createSvg=lambda frameFile, withImage: self._createSvg(session, frameFile, withImage),
+            editSvg=session.editSvg,
+            compileSvg=lambda frameFile: self._compileSvg(session, frameFile),
+            deleteSvg=lambda frameFile: self._deleteSvg(session, frameFile),
             export=lambda files: self._exportFiles(session, files),
             delete=lambda frameFile: self._deleteFile(session, frameFile),
             refresh=session.refresh,
@@ -99,11 +108,39 @@ class TahomerApp:
     def _openInEditor(self, path):
         return ExternalEditor(self._config.editorCommand).open(path)
 
+    def _openInSvgEditor(self, path):
+        editor = ExternalEditor(
+            self._config.svgEditorCommand, notConfiguredMessage=SVG_NOT_CONFIGURED_MESSAGE
+        )
+        return editor.open(path)
+
+    def _renderSvg(self, svgPath, pngPath):
+        return SvgRenderer(self._config.svgEditorCommand).render(svgPath, pngPath)
+
     def _chooseEditor(self):
-        program = filedialog.askopenfilename(title="Choose editor program")
+        self._chooseProgram("Choose editor program", Config.withEditorCommand)
+
+    def _chooseSvgEditor(self):
+        self._chooseProgram("Choose SVG editor program", Config.withSvgEditorCommand)
+
+    def _chooseProgram(self, title, update):
+        program = filedialog.askopenfilename(title=title)
         if program:
-            self._saveConfig(self._config.withEditorCommand((program, FILE_PLACEHOLDER)))
+            self._saveConfig(update(self._config, (program, FILE_PLACEHOLDER)))
             self._say(f"Editor set to {program}")
+
+    def _createSvg(self, session, frameFile, withImage):
+        if session.svgExists(frameFile) and not self._confirmReplaceSvg(frameFile):
+            return
+        session.createSvg(frameFile, withImage)
+
+    def _confirmReplaceSvg(self, frameFile):
+        question = f"{frameFile.path.stem}.svg already exists. Replace it with a new SVG?"
+        return messagebox.askyesno(REPLACE_SVG_TITLE, question, parent=self._window)
+
+    def _compileSvg(self, session, frameFile):
+        if session.compileSvg(frameFile):
+            self._view.refresh()
 
     def _exportFiles(self, session, files):
         if len(files) == 0:
@@ -116,13 +153,22 @@ class TahomerApp:
             self._saveConfig(self._config.withExportFolder(folder))
 
     def _deleteFile(self, session, frameFile):
-        question = f"Delete {frameFile.path.name} from disk? This cannot be undone."
-        if not messagebox.askyesno(DELETE_TITLE, question, parent=self._window):
+        if not self._confirmDelete(frameFile.path.name):
             return
         deleted, message = session.deleteFile(frameFile)
         if deleted:
             self._view.refresh()
         self._say(message)
+
+    def _deleteSvg(self, session, frameFile):
+        name = f"{frameFile.path.stem}.svg"
+        if session.svgExists(frameFile) and not self._confirmDelete(name):
+            return
+        session.deleteSvg(frameFile)
+
+    def _confirmDelete(self, name):
+        question = f"Delete {name} from disk? This cannot be undone."
+        return messagebox.askyesno(DELETE_TITLE, question, parent=self._window)
 
     def _saveConfig(self, config):
         self._config = config

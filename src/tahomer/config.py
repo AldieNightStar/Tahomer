@@ -2,7 +2,7 @@ import json
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from tahomer.editor import detectEditorCommand
+from tahomer.editor import detectEditorCommand, detectSvgEditorCommand
 
 CONFIG_DIR_NAME = ".tahomer"
 CONFIG_FILE_NAME = "config.json"
@@ -16,6 +16,7 @@ JSON_INDENT = 2
 class Config:
     recentProjects: tuple = ()
     editorCommand: tuple = ()
+    svgEditorCommand: tuple = ()
     exportFolder: str = ""
     thumbnailSize: int = DEFAULT_THUMBNAIL_SIZE
     pageSize: int = DEFAULT_PAGE_SIZE
@@ -28,6 +29,9 @@ class Config:
     def withEditorCommand(self, command):
         return replace(self, editorCommand=tuple(command))
 
+    def withSvgEditorCommand(self, command):
+        return replace(self, svgEditorCommand=tuple(command))
+
     def withExportFolder(self, folder):
         return replace(self, exportFolder=folder)
 
@@ -39,6 +43,7 @@ class Config:
         return Config(
             recentProjects=tuple(data.get("recentProjects", defaults.recentProjects)),
             editorCommand=tuple(data.get("editorCommand", defaults.editorCommand)),
+            svgEditorCommand=tuple(data.get("svgEditorCommand", defaults.svgEditorCommand)),
             exportFolder=data.get("exportFolder", defaults.exportFolder),
             thumbnailSize=data.get("thumbnailSize", defaults.thumbnailSize),
             pageSize=data.get("pageSize", defaults.pageSize),
@@ -46,7 +51,9 @@ class Config:
 
 
 def defaultConfig():
-    return Config(editorCommand=detectEditorCommand())
+    return Config(
+        editorCommand=detectEditorCommand(), svgEditorCommand=detectSvgEditorCommand()
+    )
 
 
 def defaultConfigPath():

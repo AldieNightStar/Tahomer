@@ -1,18 +1,17 @@
 from pathlib import Path
 
+from tahomer.deletion import deletePath
 from tahomer.exporter import exportFiles
 from tahomer.frames import parseFrameName
 from tahomer.library import FrameLibrary
 
-DELETE_FAILED_TEMPLATE = "Cannot delete {name}: {error}"
-DELETED_TEMPLATE = "Deleted {name}"
-
 
 class ProjectSession:
-    def __init__(self, root, openFile, say):
+    def __init__(self, root, openFile, say, svg):
         self.root = Path(root)
         self._openFile = openFile
         self._say = say
+        self._svg = svg
         self._library = FrameLibrary(())
         self.refresh()
 
@@ -34,21 +33,35 @@ class ProjectSession:
         return self.openFile(matches[0])
 
     def openFile(self, frameFile):
-        opened, message = self._openFile(frameFile.path)
-        self._say(message)
-        return opened
+        return self._report(self._openFile(frameFile.path))
+
+    def svgExists(self, frameFile):
+        return self._svg.exists(frameFile.path)
+
+    def createSvg(self, frameFile, withImage=False):
+        return self._report(self._svg.create(frameFile.path, withImage))
+
+    def editSvg(self, frameFile, withImage=False):
+        return self._report(self._svg.edit(frameFile.path, withImage))
+
+    def compileSvg(self, frameFile):
+        return self._report(self._svg.compile(frameFile.path))
 
     def deleteFile(self, frameFile):
-        try:
-            frameFile.path.unlink()
-        except OSError as error:
-            return False, DELETE_FAILED_TEMPLATE.format(name=frameFile.path.name, error=error)
-        return True, DELETED_TEMPLATE.format(name=frameFile.path.name)
+        return deletePath(frameFile.path)
+
+    def deleteSvg(self, frameFile):
+        return self._report(self._svg.delete(frameFile.path))
 
     def export(self, frameFiles, destination):
         copied = exportFiles(frameFiles, destination)
         self._say(f"Exported {len(copied)} files to {destination}")
         return copied
+
+    def _report(self, result):
+        succeeded, message = result
+        self._say(message)
+        return succeeded
 
     @staticmethod
     def _describeMatches(text, count):
