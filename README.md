@@ -19,7 +19,7 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 - Results are paged (60 thumbnails per page by default), so big projects stay fast.
 - Type a frame name in the Frame box and press Enter or click Search. Typing alone does not search. `A1`, `A 1`, `A-1` and `A.0001` all find the same frame (`A.0001.png` as well as `A1.png`), and `A` lists every frame of level A. Search only looks inside the chosen folder.
 - Open in editor opens the typed frame (for example `A1`) directly in the editor. If several files match, search for it and double-click the one you want.
-- Double-click a thumbnail, or right-click it for Open, Copy name, Copy file name, Copy path. Thumbnails are captioned in the same `A 3` form that Copy name copies.
+- Double-click a thumbnail, or right-click it for Open, Copy name, Copy file name, Copy path. Delete... removes the file from disk after a confirmation (it cannot be undone; a scene that uses the frame will show it as missing). Thumbnails are captioned in the same `A 3` form that Copy name copies.
 - Export results... copies all results of the current search (every page) to a folder you choose.
 - Thumbnails refresh when the window gets focus again (for example after saving in Krita).
 ## Configuration

@@ -71,6 +71,16 @@ class ProjectSessionTest(TempDirTestCase):
         self.assertFalse(self.session.openFrame("B2", "sub"))
         self.assertIn("not found", self.said[-1])
 
+    def test_deleteRemovesFile(self):
+        ok, message = self.session.deleteFile(makeFrameFile(self.root / "A.0001.png"))
+        self.assertTrue(ok)
+        self.assertFalse((self.root / "A.0001.png").exists())
+
+    def test_deleteMissingFileReportsError(self):
+        ok, message = self.session.deleteFile(makeFrameFile(self.root / "missing.png"))
+        self.assertFalse(ok)
+        self.assertIn("Cannot delete", message)
+
     def test_unknownFrameIsReported(self):
         self.assertFalse(self.session.openFrame("Z1"))
         self.assertIn("not found", self.said[-1])

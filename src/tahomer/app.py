@@ -1,6 +1,6 @@
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from tahomer.config import ConfigStore
 from tahomer.editor import FILE_PLACEHOLDER, ExternalEditor
@@ -12,6 +12,7 @@ from tahomer.ui.start_view import StartView
 WINDOW_TITLE = "Tahomer"
 WINDOW_SIZE = "1000x680"
 STATUS_PADDING = 4
+DELETE_TITLE = "Delete file"
 
 
 class TahomerApp:
@@ -85,6 +86,7 @@ class TahomerApp:
             openText=session.openFrame,
             openFile=session.openFile,
             export=lambda files: self._exportFiles(session, files),
+            delete=lambda frameFile: self._deleteFile(session, frameFile),
             refresh=session.refresh,
             back=self._showStart,
             say=self._say,
@@ -112,6 +114,15 @@ class TahomerApp:
         if folder:
             session.export(files, folder)
             self._saveConfig(self._config.withExportFolder(folder))
+
+    def _deleteFile(self, session, frameFile):
+        question = f"Delete {frameFile.path.name} from disk? This cannot be undone."
+        if not messagebox.askyesno(DELETE_TITLE, question, parent=self._window):
+            return
+        deleted, message = session.deleteFile(frameFile)
+        if deleted:
+            self._view.refresh()
+        self._say(message)
 
     def _saveConfig(self, config):
         self._config = config

@@ -22,6 +22,7 @@ class ProjectViewActions:
     openText: Callable
     openFile: Callable
     export: Callable
+    delete: Callable
     refresh: Callable
     back: Callable
     say: Callable
@@ -146,4 +147,6 @@ class ProjectView(ttk.Frame):
         menu.add_command(label="Copy name", command=lambda: self._copyToClipboard(frameFile.frameId.label))
         menu.add_command(label="Copy file name", command=lambda: self._copyToClipboard(frameFile.path.name))
         menu.add_command(label="Copy path", command=lambda: self._copyToClipboard(str(frameFile.path)))
+        menu.add_separator()
+        menu.add_command(label="Delete...", command=lambda: self._actions.delete(frameFile))
         menu.tk_popup(event.x_root, event.y_root)

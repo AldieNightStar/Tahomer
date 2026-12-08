@@ -4,6 +4,9 @@ from tahomer.exporter import exportFiles
 from tahomer.frames import parseFrameName
 from tahomer.library import FrameLibrary
 
+DELETE_FAILED_TEMPLATE = "Cannot delete {name}: {error}"
+DELETED_TEMPLATE = "Deleted {name}"
+
 
 class ProjectSession:
     def __init__(self, root, openFile, say):
@@ -34,6 +37,13 @@ class ProjectSession:
         opened, message = self._openFile(frameFile.path)
         self._say(message)
         return opened
+
+    def deleteFile(self, frameFile):
+        try:
+            frameFile.path.unlink()
+        except OSError as error:
+            return False, DELETE_FAILED_TEMPLATE.format(name=frameFile.path.name, error=error)
+        return True, DELETED_TEMPLATE.format(name=frameFile.path.name)
 
     def export(self, frameFiles, destination):
         copied = exportFiles(frameFiles, destination)
