@@ -27,6 +27,12 @@ class ConfigTest(TempDirTestCase):
         loaded = store.load()
         self.assertEqual(loaded.exportFolder, "x")
         self.assertEqual(loaded.editorCommand, DEFAULTS.editorCommand)
+        self.assertEqual(loaded.pageSize, DEFAULTS.pageSize)
+
+    def test_unknownKeysFromOlderVersionsAreIgnored(self):
+        store = self.makeStore()
+        store.path.write_text(json.dumps({"categoryRules": [], "defaultCategory": "Frames"}))
+        self.assertEqual(store.load(), DEFAULTS)
 
     def test_invalidJsonIsPropagated(self):
         store = self.makeStore()

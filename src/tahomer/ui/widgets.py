@@ -12,6 +12,10 @@ def addButton(parent, text, command, side="left"):
     return button
 
 
+def setEnabled(widget, enabled):
+    widget.state(["!disabled"] if enabled else ["disabled"])
+
+
 def bindWheel(widget, handler):
     for eventName in WHEEL_EVENTS:
         widget.bind(eventName, handler)

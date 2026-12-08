@@ -3,15 +3,21 @@ from dataclasses import dataclass
 from tkinter import ttk
 from typing import Callable
 
+from tahomer.paging import clampPage, pageCount, slicePage
+from tahomer.ui.category_list import CategoryList
+from tahomer.ui.page_bar import PageBar
 from tahomer.ui.thumbnail_grid import ThumbnailGrid
 from tahomer.ui.widgets import addButton
 
 TOOLBAR_PADDING = 6
 ENTRY_PADDING = 4
+CHOOSE_CATEGORY_TEXT = "Choose a folder on the left"
+CHOOSE_CATEGORY_FIRST = "Choose a folder first"
 
 
 @dataclass(frozen=True)
 class ProjectViewActions:
+    categories: Callable
     search: Callable
     openText: Callable
     openFile: Callable
@@ -22,22 +28,23 @@ class ProjectViewActions:
 
 
 class ProjectView(ttk.Frame):
-    def __init__(self, parent, cache, thumbnailSize, actions):
+    def __init__(self, parent, cache, thumbnailSize, pageSize, actions):
         super().__init__(parent)
         self._actions = actions
+        self._pageSize = pageSize
         self._query = tk.StringVar()
         self._count = tk.StringVar()
-        self._shown = ()
+        self._appliedQuery = ""
+        self._results = ()
+        self._page = 0
         self._buildToolbar()
-        self._grid = ThumbnailGrid(self, cache, thumbnailSize, actions.openFile, self._showMenu)
-        self._grid.pack(side="top", fill="both", expand=True)
-        self._query.trace_add("write", lambda *args: self._applyFilter())
-        self._applyFilter()
+        self._buildBody(cache, thumbnailSize)
+        self._showResults()
         self._entry.focus_set()
 
     def refresh(self):
         self._actions.refresh()
-        self._applyFilter()
+        self._showResults()
 
     def _buildToolbar(self):
         bar = ttk.Frame(self, padding=TOOLBAR_PADDING)
@@ -46,28 +53,82 @@ class ProjectView(ttk.Frame):
         ttk.Label(bar, text="Frame:").pack(side="left", padx=ENTRY_PADDING)
         self._entry = ttk.Entry(bar, textvariable=self._query)
         self._entry.pack(side="left", fill="x", expand=True)
-        self._entry.bind("<Return>", lambda event: self._openCurrent())
-        self._entry.bind("<Escape>", lambda event: self._query.set(""))
+        self._entry.bind("<Return>", lambda event: self._search())
+        self._entry.bind("<Escape>", lambda event: self._clearSearch())
+        addButton(bar, "Search", self._search)
         ttk.Label(bar, textvariable=self._count).pack(side="left", padx=ENTRY_PADDING)
         addButton(bar, "Open in editor", self._openCurrent)
         addButton(bar, "Copy name", self._copySelectedName)
         addButton(bar, "Refresh", self.refresh)
-        addButton(bar, "Export shown...", self._exportShown)
+        addButton(bar, "Export results...", self._exportResults)
 
-    def _applyFilter(self):
-        self._shown = self._actions.search(self._query.get())
-        self._grid.setFiles(self._shown)
-        self._count.set(f"{len(self._shown)} shown")
+    def _buildBody(self, cache, thumbnailSize):
+        self._categories = CategoryList(self, self._onCategoryChosen)
+        self._categories.pack(side="left", fill="y")
+        content = ttk.Frame(self)
+        content.pack(side="left", fill="both", expand=True)
+        self._pageBar = PageBar(content, lambda: self._turnPage(-1), lambda: self._turnPage(1))
+        self._pageBar.pack(side="bottom", fill="x")
+        self._grid = ThumbnailGrid(
+            content, cache, thumbnailSize, self._actions.openFile, self._showMenu
+        )
+        self._grid.pack(side="top", fill="both", expand=True)
+
+    def _onCategoryChosen(self, name):
+        self._page = 0
+        self._showResults()
+
+    def _search(self):
+        if self._categories.selected is None:
+            self._actions.say(CHOOSE_CATEGORY_FIRST)
+            return
+        self._appliedQuery = self._query.get()
+        self._page = 0
+        self._showResults()
+
+    def _clearSearch(self):
+        self._query.set("")
+        self._search()
+
+    def _showResults(self):
+        self._categories.setCategories(self._actions.categories())
+        self._results = self._findResults()
+        self._page = clampPage(self._page, len(self._results), self._pageSize)
+        self._renderPage()
+
+    def _findResults(self):
+        category = self._categories.selected
+        if category is None:
+            return ()
+        return self._actions.search(self._appliedQuery, category)
+
+    def _renderPage(self):
+        files = slicePage(self._results, self._page, self._pageSize)
+        self._grid.setFiles(files)
+        self._pageBar.setState(self._page, pageCount(len(self._results), self._pageSize))
+        self._count.set(self._describeResults())
+
+    def _describeResults(self):
+        if self._categories.selected is None:
+            return CHOOSE_CATEGORY_TEXT
+        return f"{len(self._results)} results"
+
+    def _turnPage(self, step):
+        self._page = clampPage(self._page + step, len(self._results), self._pageSize)
+        self._renderPage()
 
     def _openCurrent(self):
+        category = self._categories.selected
         text = self._query.get().strip()
-        if text != "":
-            self._actions.openText(text)
+        if category is None:
+            self._actions.say(CHOOSE_CATEGORY_FIRST)
+        elif text != "":
+            self._actions.openText(text, category)
         elif self._grid.selectedFile is not None:
             self._actions.openFile(self._grid.selectedFile)
 
-    def _exportShown(self):
-        self._actions.export(self._shown)
+    def _exportResults(self):
+        self._actions.export(self._results)
 
     def _copySelectedName(self):
         selected = self._grid.selectedFile

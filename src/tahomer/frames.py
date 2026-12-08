@@ -1,8 +1,8 @@
 import re
 from dataclasses import dataclass
 
-FRAME_PATTERN = re.compile(r"^(?P<level>.*?)[._-]?(?P<number>\d+)$")
-NUMBER_SEPARATOR = "."
+FRAME_PATTERN = re.compile(r"^(?P<level>.*?)\s*[._-]?\s*(?P<number>\d+)$")
+LABEL_SEPARATOR = " "
 
 
 @dataclass(frozen=True)
@@ -18,12 +18,7 @@ class FrameId:
     def label(self):
         if self.number is None:
             return self.level
-        return self.level + self._separator() + str(self.number)
-
-    def _separator(self):
-        if self.level.endswith(tuple("0123456789")):
-            return NUMBER_SEPARATOR
-        return ""
+        return self.level + LABEL_SEPARATOR + str(self.number)
 
 
 def parseFrameName(text):

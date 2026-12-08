@@ -15,13 +15,16 @@ class ProjectSession:
 
     def refresh(self):
         self._library = FrameLibrary.scan(self.root)
-        self._say(f"{len(self._library.files)} frames in {self.root}")
+        self._say(f"{len(self._library.files)} files in {self.root}")
 
-    def search(self, text):
-        return self._library.search(text)
+    def categoryCounts(self):
+        return self._library.categoryCounts()
 
-    def openFrame(self, text):
-        matches = self._library.find(parseFrameName(text))
+    def search(self, text, category=None):
+        return self._library.search(text, category)
+
+    def openFrame(self, text, category=None):
+        matches = self._library.find(parseFrameName(text), category)
         if len(matches) != 1:
             self._say(self._describeMatches(text, len(matches)))
             return False
@@ -40,5 +43,5 @@ class ProjectSession:
     @staticmethod
     def _describeMatches(text, count):
         if count == 0:
-            return f"Frame '{text}' not found"
+            return f"'{text}' not found in this folder"
         return f"{count} files match '{text}', double-click the one you want"

@@ -8,6 +8,7 @@ CONFIG_DIR_NAME = ".tahomer"
 CONFIG_FILE_NAME = "config.json"
 MAX_RECENT_PROJECTS = 10
 DEFAULT_THUMBNAIL_SIZE = 128
+DEFAULT_PAGE_SIZE = 60
 JSON_INDENT = 2
 
 
@@ -17,6 +18,7 @@ class Config:
     editorCommand: tuple = ()
     exportFolder: str = ""
     thumbnailSize: int = DEFAULT_THUMBNAIL_SIZE
+    pageSize: int = DEFAULT_PAGE_SIZE
 
     def withRecentProject(self, project):
         others = tuple(item for item in self.recentProjects if item != project)
@@ -39,6 +41,7 @@ class Config:
             editorCommand=tuple(data.get("editorCommand", defaults.editorCommand)),
             exportFolder=data.get("exportFolder", defaults.exportFolder),
             thumbnailSize=data.get("thumbnailSize", defaults.thumbnailSize),
+            pageSize=data.get("pageSize", defaults.pageSize),
         )
 
 

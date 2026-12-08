@@ -63,6 +63,14 @@ class ProjectSessionTest(TempDirTestCase):
         self.assertEqual(self.opened, [])
         self.assertIn("2 files match", self.said[-1])
 
+    def test_sameFrameInTwoFoldersOpensTheChosenOne(self):
+        self.assertTrue(self.session.openFrame("A1", "sub"))
+        self.assertEqual(self.opened, ["A1.png"])
+
+    def test_frameFromAnotherFolderIsNotFound(self):
+        self.assertFalse(self.session.openFrame("B2", "sub"))
+        self.assertIn("not found", self.said[-1])
+
     def test_unknownFrameIsReported(self):
         self.assertFalse(self.session.openFrame("Z1"))
         self.assertIn("not found", self.said[-1])

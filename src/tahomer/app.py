@@ -80,6 +80,7 @@ class TahomerApp:
 
     def _buildProjectView(self, session):
         actions = ProjectViewActions(
+            categories=session.categoryCounts,
             search=session.search,
             openText=session.openFrame,
             openFile=session.openFile,
@@ -89,7 +90,9 @@ class TahomerApp:
             say=self._say,
         )
         cache = ThumbnailCache(self._config.thumbnailSize)
-        return ProjectView(self._window, cache, self._config.thumbnailSize, actions)
+        return ProjectView(
+            self._window, cache, self._config.thumbnailSize, self._config.pageSize, actions
+        )
 
     def _openInEditor(self, path):
         return ExternalEditor(self._config.editorCommand).open(path)
