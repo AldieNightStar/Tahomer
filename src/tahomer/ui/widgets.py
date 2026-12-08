@@ -1,27 +1,40 @@
+import tkinter as tk
+from collections.abc import Callable
+from typing import Literal
 from tkinter import ttk
 
 WHEEL_EVENTS = ("<MouseWheel>", "<Button-4>", "<Button-5>")
 BUTTON_PADDING = 3
+Side = Literal["left", "right", "top", "bottom"]
 LINUX_WHEEL_UP = 4
 LINUX_WHEEL_DOWN = 5
 
 
-def addButton(parent, text, command, side="left"):
+def addButton(
+    parent: tk.Misc, text: str, command: Callable[[], None], side: Side = "left"
+) -> ttk.Button:
     button = ttk.Button(parent, text=text, command=command)
     button.pack(side=side, padx=BUTTON_PADDING)
     return button
 
 
-def setEnabled(widget, enabled):
+def setEnabled(widget: ttk.Widget, enabled: bool) -> None:
     widget.state(["!disabled"] if enabled else ["disabled"])
 
 
-def bindWheel(widget, handler):
+def firstSelectedIndex(listbox: tk.Listbox) -> int | None:
+    selection: tuple[int, ...] = listbox.curselection()  # type: ignore[no-untyped-call]
+    if len(selection) == 0:
+        return None
+    return selection[0]
+
+
+def bindWheel(widget: tk.Misc, handler: Callable[[tk.Event], None]) -> None:
     for eventName in WHEEL_EVENTS:
         widget.bind(eventName, handler)
 
 
-def wheelSteps(event):
+def wheelSteps(event: tk.Event) -> int:
     if event.num == LINUX_WHEEL_UP:
         return -1
     if event.num == LINUX_WHEEL_DOWN:

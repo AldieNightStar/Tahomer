@@ -1,5 +1,8 @@
 import tkinter as tk
+from collections.abc import Callable, Sequence
 from tkinter import ttk
+
+from tahomer.ui.widgets import firstSelectedIndex
 
 LIST_WIDTH = 32
 LIST_PADDING = 6
@@ -9,21 +12,21 @@ TITLE_FONT = ("TkDefaultFont", 10, "bold")
 
 
 class CategoryList(ttk.Frame):
-    def __init__(self, parent, onChange):
+    def __init__(self, parent: tk.Misc, onChange: Callable[[str], None]) -> None:
         super().__init__(parent, padding=LIST_PADDING)
         self._onChange = onChange
-        self._names = ()
-        self._labels = ()
-        self._selected = None
+        self._names: tuple[str, ...] = ()
+        self._labels: tuple[str, ...] = ()
+        self._selected: str | None = None
         self._title = ttk.Label(self, text=TITLE_TEXT, font=TITLE_FONT)
         self._title.pack(anchor="w", pady=(0, LIST_PADDING))
         self._listbox = self._buildListbox()
 
     @property
-    def selected(self):
+    def selected(self) -> str | None:
         return self._selected
 
-    def setCategories(self, counts):
+    def setCategories(self, counts: Sequence[tuple[str, int]]) -> None:
         self._names = tuple(name for name, _ in counts)
         if self._selected not in self._names:
             self._selected = None
@@ -33,7 +36,7 @@ class CategoryList(ttk.Frame):
             self._fill()
         self._title.configure(text=TITLE_TEXT if self._names else EMPTY_TEXT)
 
-    def _buildListbox(self):
+    def _buildListbox(self) -> tk.Listbox:
         holder = ttk.Frame(self)
         holder.pack(fill="both", expand=True)
         scrollbar = ttk.Scrollbar(holder, orient="vertical")
@@ -50,16 +53,16 @@ class CategoryList(ttk.Frame):
         listbox.bind("<<ListboxSelect>>", lambda event: self._handleSelect())
         return listbox
 
-    def _fill(self):
+    def _fill(self) -> None:
         self._listbox.delete(0, "end")
         for label in self._labels:
             self._listbox.insert("end", label)
         if self._selected is not None:
             self._listbox.selection_set(self._names.index(self._selected))
 
-    def _handleSelect(self):
-        selection = self._listbox.curselection()
-        if len(selection) == 0:
+    def _handleSelect(self) -> None:
+        index = firstSelectedIndex(self._listbox)
+        if index is None:
             return
-        self._selected = self._names[selection[0]]
+        self._selected = self._names[index]
         self._onChange(self._selected)

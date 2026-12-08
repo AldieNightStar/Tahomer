@@ -22,24 +22,25 @@ ORIGINAL_LAYER = """  <g id="layer1" inkscape:groupmode="layer" inkscape:label="
 """
 
 
-def svgPathFor(pngPath):
+def svgPathFor(pngPath: str | Path) -> Path:
     return Path(pngPath).with_suffix(SVG_SUFFIX)
 
 
-def readPngBytes(pngPath):
+def readPngBytes(pngPath: str | Path) -> bytes | None:
     try:
         return Path(pngPath).read_bytes()
     except OSError:
         return None
 
 
-def parsePngSize(data):
+def parsePngSize(data: bytes | None) -> tuple[int, int] | None:
     if data is None or len(data) < PNG_HEADER_SIZE or not data.startswith(PNG_SIGNATURE):
         return None
-    return struct.unpack(PNG_SIZE_FORMAT, data[PNG_SIZE_OFFSET:PNG_HEADER_SIZE])
+    width, height = struct.unpack(PNG_SIZE_FORMAT, data[PNG_SIZE_OFFSET:PNG_HEADER_SIZE])
+    return width, height
 
 
-def buildSvgText(width, height, pngData=None):
+def buildSvgText(width: int, height: int, pngData: bytes | None = None) -> str:
     layers = DRAWING_LAYER
     if pngData is not None:
         encoded = base64.b64encode(pngData).decode("ascii")

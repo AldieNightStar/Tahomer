@@ -11,17 +11,17 @@ class FrameId:
     number: int | None = None
 
     @property
-    def key(self):
+    def key(self) -> tuple[str, int | None]:
         return (self.level.lower(), self.number)
 
     @property
-    def label(self):
+    def label(self) -> str:
         if self.number is None:
             return self.level
         return self.level + LABEL_SEPARATOR + str(self.number)
 
 
-def parseFrameName(text):
+def parseFrameName(text: str) -> FrameId:
     text = text.strip()
     match = FRAME_PATTERN.match(text)
     if match is None:

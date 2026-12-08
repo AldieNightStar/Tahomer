@@ -8,6 +8,7 @@ Browse the PNG frames of a Tahoma2D project, open any frame in an external edito
 ./run.sh                 # start the app
 ./run.sh path/to/project # start and open a project directly
 ./run.sh test            # run the unit tests
+uvx mypy                 # type check (strict, configured in pyproject.toml)
 ```
 
 Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/uv/) and a Python with tkinter (uv's managed Python on Windows has it; on Linux install your distro's `python3-tk` if missing).
@@ -21,9 +22,9 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 - Open in editor opens the typed frame (for example `A1`) directly in the editor. If several files match, search for it and double-click the one you want.
 - Double-click a thumbnail, or right-click it for Open, Copy name, Copy file name, Copy path. Delete... removes the file from disk after a confirmation (it cannot be undone; a scene that uses the frame will show it as missing). Thumbnails are captioned in the same `A 3` form that Copy name copies.
 - Right-click a frame for the SVG actions. The SVG always sits next to the PNG with the same name (`A.0001.png` and `A.0001.svg`). SVG files are not listed and have no thumbnails.
-  - Create SVG writes an empty SVG with the PNG's size (replaces an existing one after a confirmation). Create SVG with image also embeds the PNG as base64 in a locked layer named Original, so the SVG does not depend on the PNG file any more.
-  - Edit SVG opens the SVG in the SVG editor, creating it first if it does not exist. Edit SVG with image does the same and embeds the PNG when it has to create the SVG; an existing SVG is opened as it is.
-  - Delete SVG... removes the SVG after a confirmation; the PNG stays.
+  - Edit SVG opens the SVG in the SVG editor. If the SVG does not exist it is created first, empty and with the PNG's size. An existing SVG is opened as it is.
+  - Edit SVG with image does the same, but a new SVG also gets the PNG embedded as base64 in a locked layer named Original, so the SVG does not depend on the PNG file any more.
+  - Delete SVG... removes the SVG after a confirmation; the PNG stays. To start a frame's SVG over (for example to embed the image), delete it and use Edit SVG again.
   - Compile from SVG renders the SVG with Inkscape and replaces the PNG, so Tahoma2D shows the result. The background is transparent. An embedded Original layer is rendered too; hide it in Inkscape if you only want the drawing.
   - File > Set SVG editor... changes the SVG editor. Compile from SVG runs the program of this setting, so it must be Inkscape.
 - Export results... copies all results of the current search (every page) to a folder you choose.

@@ -1,8 +1,12 @@
+from pathlib import Path
+
+from tahomer.aliases import Result
+
 DELETE_FAILED_TEMPLATE = "Cannot delete {name}: {error}"
 DELETED_TEMPLATE = "Deleted {name}"
 
 
-def deletePath(path):
+def deletePath(path: Path) -> Result:
     try:
         path.unlink()
     except OSError as error:

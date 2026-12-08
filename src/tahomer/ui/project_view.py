@@ -1,9 +1,11 @@
 import tkinter as tk
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from tkinter import ttk
-from typing import Callable
 
+from tahomer.library import FrameFile
 from tahomer.paging import clampPage, pageCount, slicePage
+from tahomer.thumbnails import ThumbnailCache
 from tahomer.ui.category_list import CategoryList
 from tahomer.ui.page_bar import PageBar
 from tahomer.ui.thumbnail_grid import ThumbnailGrid
@@ -17,41 +19,47 @@ CHOOSE_CATEGORY_FIRST = "Choose a folder first"
 
 @dataclass(frozen=True)
 class ProjectViewActions:
-    categories: Callable
-    search: Callable
-    openText: Callable
-    openFile: Callable
-    createSvg: Callable
-    editSvg: Callable
-    compileSvg: Callable
-    deleteSvg: Callable
-    export: Callable
-    delete: Callable
-    refresh: Callable
-    back: Callable
-    say: Callable
+    categories: Callable[[], tuple[tuple[str, int], ...]]
+    search: Callable[[str, str | None], tuple[FrameFile, ...]]
+    openText: Callable[[str, str | None], bool]
+    openFile: Callable[[FrameFile], bool]
+    editSvg: Callable[[FrameFile, bool], bool]
+    compileSvg: Callable[[FrameFile], None]
+    deleteSvg: Callable[[FrameFile], None]
+    export: Callable[[Sequence[FrameFile]], None]
+    delete: Callable[[FrameFile], None]
+    refresh: Callable[[], None]
+    back: Callable[[], None]
+    say: Callable[[str], None]
 
 
 class ProjectView(ttk.Frame):
-    def __init__(self, parent, cache, thumbnailSize, pageSize, actions):
+    def __init__(
+        self,
+        parent: tk.Misc,
+        cache: ThumbnailCache,
+        thumbnailSize: int,
+        pageSize: int,
+        actions: ProjectViewActions,
+    ) -> None:
         super().__init__(parent)
         self._actions = actions
         self._pageSize = pageSize
         self._query = tk.StringVar()
         self._count = tk.StringVar()
         self._appliedQuery = ""
-        self._results = ()
+        self._results: tuple[FrameFile, ...] = ()
         self._page = 0
         self._buildToolbar()
         self._buildBody(cache, thumbnailSize)
         self._showResults()
         self._entry.focus_set()
 
-    def refresh(self):
+    def refresh(self) -> None:
         self._actions.refresh()
         self._showResults()
 
-    def _buildToolbar(self):
+    def _buildToolbar(self) -> None:
         bar = ttk.Frame(self, padding=TOOLBAR_PADDING)
         bar.pack(side="top", fill="x")
         addButton(bar, "< Projects", self._actions.back)
@@ -67,7 +75,7 @@ class ProjectView(ttk.Frame):
         addButton(bar, "Refresh", self.refresh)
         addButton(bar, "Export results...", self._exportResults)
 
-    def _buildBody(self, cache, thumbnailSize):
+    def _buildBody(self, cache: ThumbnailCache, thumbnailSize: int) -> None:
         self._categories = CategoryList(self, self._onCategoryChosen)
         self._categories.pack(side="left", fill="y")
         content = ttk.Frame(self)
@@ -79,11 +87,11 @@ class ProjectView(ttk.Frame):
         )
         self._grid.pack(side="top", fill="both", expand=True)
 
-    def _onCategoryChosen(self, name):
+    def _onCategoryChosen(self, name: str) -> None:
         self._page = 0
         self._showResults()
 
-    def _search(self):
+    def _search(self) -> None:
         if self._categories.selected is None:
             self._actions.say(CHOOSE_CATEGORY_FIRST)
             return
@@ -91,38 +99,38 @@ class ProjectView(ttk.Frame):
         self._page = 0
         self._showResults()
 
-    def _clearSearch(self):
+    def _clearSearch(self) -> None:
         self._query.set("")
         self._search()
 
-    def _showResults(self):
+    def _showResults(self) -> None:
         self._categories.setCategories(self._actions.categories())
         self._results = self._findResults()
         self._page = clampPage(self._page, len(self._results), self._pageSize)
         self._renderPage()
 
-    def _findResults(self):
+    def _findResults(self) -> tuple[FrameFile, ...]:
         category = self._categories.selected
         if category is None:
             return ()
         return self._actions.search(self._appliedQuery, category)
 
-    def _renderPage(self):
+    def _renderPage(self) -> None:
         files = slicePage(self._results, self._page, self._pageSize)
         self._grid.setFiles(files)
         self._pageBar.setState(self._page, pageCount(len(self._results), self._pageSize))
         self._count.set(self._describeResults())
 
-    def _describeResults(self):
+    def _describeResults(self) -> str:
         if self._categories.selected is None:
             return CHOOSE_CATEGORY_TEXT
         return f"{len(self._results)} results"
 
-    def _turnPage(self, step):
+    def _turnPage(self, step: int) -> None:
         self._page = clampPage(self._page + step, len(self._results), self._pageSize)
         self._renderPage()
 
-    def _openCurrent(self):
+    def _openCurrent(self) -> None:
         category = self._categories.selected
         text = self._query.get().strip()
         if category is None:
@@ -132,20 +140,20 @@ class ProjectView(ttk.Frame):
         elif self._grid.selectedFile is not None:
             self._actions.openFile(self._grid.selectedFile)
 
-    def _exportResults(self):
+    def _exportResults(self) -> None:
         self._actions.export(self._results)
 
-    def _copySelectedName(self):
+    def _copySelectedName(self) -> None:
         selected = self._grid.selectedFile
         if selected is not None:
             self._copyToClipboard(selected.frameId.label)
 
-    def _copyToClipboard(self, text):
+    def _copyToClipboard(self, text: str) -> None:
         self.clipboard_clear()
         self.clipboard_append(text)
         self._actions.say(f"Copied {text}")
 
-    def _showMenu(self, frameFile, event):
+    def _showMenu(self, frameFile: FrameFile, event: tk.Event) -> None:
         menu = tk.Menu(self, tearoff=False)
         self._addEditItems(menu, frameFile)
         menu.add_separator()
@@ -154,13 +162,9 @@ class ProjectView(ttk.Frame):
         menu.add_command(label="Delete...", command=lambda: self._actions.delete(frameFile))
         menu.tk_popup(event.x_root, event.y_root)
 
-    def _addEditItems(self, menu, frameFile):
+    def _addEditItems(self, menu: tk.Menu, frameFile: FrameFile) -> None:
         actions = self._actions
         menu.add_command(label="Open in editor", command=lambda: actions.openFile(frameFile))
-        menu.add_command(label="Create SVG", command=lambda: actions.createSvg(frameFile, False))
-        menu.add_command(
-            label="Create SVG with image", command=lambda: actions.createSvg(frameFile, True)
-        )
         menu.add_command(label="Edit SVG", command=lambda: actions.editSvg(frameFile, False))
         menu.add_command(
             label="Edit SVG with image", command=lambda: actions.editSvg(frameFile, True)
@@ -168,7 +172,7 @@ class ProjectView(ttk.Frame):
         menu.add_command(label="Compile from SVG", command=lambda: actions.compileSvg(frameFile))
         menu.add_command(label="Delete SVG...", command=lambda: actions.deleteSvg(frameFile))
 
-    def _addCopyItems(self, menu, frameFile):
+    def _addCopyItems(self, menu: tk.Menu, frameFile: FrameFile) -> None:
         menu.add_command(label="Copy name", command=lambda: self._copyToClipboard(frameFile.frameId.label))
         menu.add_command(label="Copy file name", command=lambda: self._copyToClipboard(frameFile.path.name))
         menu.add_command(label="Copy path", command=lambda: self._copyToClipboard(str(frameFile.path)))
