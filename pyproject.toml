@@ -1,0 +1,9 @@
+[project]
+name = "tahomer"
+version = "0.1.0"
+description = "Browse Tahoma2D PNG frames, open them in an external editor and export them"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.uv]
+package = false
