@@ -17,6 +17,8 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 
 - Start screen: pick a recent project or click Browse.
 - Nothing is loaded until you choose a folder in the Folders list on the left. Every folder that contains PNGs is its own category, shown by its path inside the project with its PNG count (for example `extras`, `extras/Kerf`, `scenes/sceneIcons`).
+- Every scene (`.tnz`) in the project is also listed in the Folders list, after the folders, as `scene: scenes/Name`. Choosing it lists only the PNGs that scene uses (also inside its sub-scenes), so frames of other scenes do not get in the way. Search, export and the menus work the same inside a scene.
+- Refresh (or returning to the window) rescans the PNGs and rereads every scene that was saved since, so a new image or a newly saved scene shows up. A scene that cannot be read is skipped and named in the status bar.
 - Results are paged (60 thumbnails per page by default), so big projects stay fast.
 - Type a frame name in the Frame box and press Enter or click Search. Typing alone does not search. `A1`, `A 1`, `A-1` and `A.0001` all find the same frame (`A.0001.png` as well as `A1.png`), and `A` lists every frame of level A. Search only looks inside the chosen folder.
 - Open in editor opens the typed frame (for example `A1`) directly in the editor. If several files match, search for it and double-click the one you want.
@@ -28,6 +30,8 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
   - Compile from SVG renders the SVG with Inkscape and replaces the PNG, so Tahoma2D shows the result. The background is transparent. An embedded Original layer is rendered too; hide it in Inkscape if you only want the drawing.
   - Inkscape is found automatically on start. If it is not found, or you want another install, use File > Set Inkscape... and choose the inkscape program; any other program is refused. Edit SVG and Compile from SVG both use it.
 - Export results... copies all results of the current search (every page) to a folder you choose.
+- Deleting a PNG also deletes its SVG; the confirmation names both.
+- File > Clean... lists the PNGs (and their SVGs) that no scene uses any more and deletes them after a confirmation. Only folders that contain at least one PNG used by a scene are checked, so unrelated folders stay untouched. Nothing is cleaned if there are no scenes or a scene cannot be read. Save your scenes in Tahoma2D first.
 - Thumbnails refresh when the window gets focus again (for example after saving in Krita).
 ## Configuration
 
@@ -35,7 +39,7 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 
 ## Scene files
 
-Tahomer can read Tahoma2D scenes (`.tnz`) as a library: frame at a cell, frame name to PNG path, used PNGs. See [doc/scenes.md](doc/scenes.md). The app does not use it yet.
+Tahomer can read Tahoma2D scenes (`.tnz`) as a library: frame at a cell, frame name to PNG path, used PNGs. See [doc/scenes.md](doc/scenes.md). The app uses it for the scene entries in the Folders list.
 
 ## Project layout
 

@@ -1,4 +1,4 @@
-﻿# Scene files (.tnz)
+# Scene files (.tnz)
 
 `tahomer.scene.TnzScene` reads a Tahoma2D scene (`.tnz`, XML) without any dependency. It is read-only: Tahomer never writes scenes.
 
@@ -35,3 +35,11 @@ Rows and columns start at 0 (Tahoma2D shows rows from 1).
 - Only level columns are read. Other column types (sound and so on) are skipped.
 - A relative level folder is resolved against the scene's folder; this was not checked against Tahoma2D.
 - The selected cell and current frame are not in the scene file (it only stores the scene, not the editor state), so they cannot be read from it.
+
+## Scenes as categories
+
+`readScenes(root, cache)` (in `scene_categories.py`) loads every `.tnz` under the project and returns, per scene, the set of PNG paths it uses plus a list of scenes that could not be read. `FrameLibrary` turns each set into a category named `scene: <path of the scene without .tnz>`; a scene category holds the PNGs of the project that the scene uses. PNGs the scene refers to but that do not exist on disk are not listed.
+
+## Cleaning unused PNGs
+
+`FrameLibrary.unusedFiles()` returns the PNGs that no scene uses. To stay safe it only looks at folders that contain at least one used PNG, so folders no scene touches (icons, references) are never listed. `buildPlan` refuses to give a list when there are no scenes or any scene could not be read, because every PNG would look unused. File > Clean... shows the list, then deletes each PNG together with its SVG.

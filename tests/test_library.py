@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 
+from tahomer.file_walk import pathKey
 from tahomer.frames import parseFrameName
 from tahomer.library import FrameFile, FrameLibrary
 from tests.support import TempDirTestCase
@@ -43,3 +44,30 @@ class FrameLibraryTest(TempDirTestCase):
 
     def test_unknownFrameFindsNothing(self) -> None:
         self.assertEqual(self.library.find(parseFrameName("Z9")), ())
+
+
+class SceneCategoryTest(TempDirTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.touch("extras/A.0001.png")
+        self.touch("extras/A.0002.png")
+        self.touch("extras/B.0001.png")
+        used = frozenset({pathKey(self.root / "extras" / "A.0001.png")})
+        self.library = FrameLibrary.scan(self.root, {"scene: s": used})
+
+    def names(self, files: Iterable[FrameFile]) -> list[str]:
+        return [f.path.name for f in files]
+
+    def test_sceneIsListedAfterFoldersWithItsOwnCount(self) -> None:
+        self.assertEqual(self.library.categoryCounts(), (("extras", 3), ("scene: s", 1)))
+
+    def test_sceneListsOnlyItsFiles(self) -> None:
+        self.assertEqual(self.names(self.library.search("", "scene: s")), ["A.0001.png"])
+        self.assertEqual(self.names(self.library.search("a", "scene: s")), ["A.0001.png"])
+
+    def test_frameOutsideTheSceneIsNotFound(self) -> None:
+        self.assertEqual(self.library.find(parseFrameName("A2"), "scene: s"), ())
+        self.assertEqual(len(self.library.find(parseFrameName("A2"), "extras")), 1)
+
+    def test_folderStillListsEverything(self) -> None:
+        self.assertEqual(len(self.library.search("", "extras")), 3)

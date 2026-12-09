@@ -10,7 +10,8 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 | `double_click.py` | `DoubleClickAction` (editor, Inkscape, copy name), its menu labels and `parseDoubleClickAction` |
 | `categories.py` | `categorize`: a PNG's category is the folder it is in, relative to the project |
 | `frames.py` | `FrameId` and `parseFrameName`: `A1`, `A.0001` and `A_0001` all mean level `A`, frame 1 |
-| `library.py` | `FrameLibrary`: scans a folder for PNGs, `find` (exact frame), `search` (filter) and `categoryCounts`, all optionally limited to a category |
+| `library.py` | `FrameLibrary`: scans a folder for PNGs, `find` (exact frame), `search` (filter) and `categoryCounts`, all optionally limited to a category. A category is a folder or a scene (a set of PNG paths) |
+| `cleanup.py` | `buildPlan`: the list of unused PNGs to delete, or a problem text when cleaning would be unsafe (no scenes, unreadable scene) |
 | `session.py` | `ProjectSession`: one open project; opens frames, exports, reports through a `say` callback |
 | `editor.py` | `ExternalEditor`: starts an editor program (the PNG editor and Inkscape use the same class); detects Krita and Inkscape; `isInkscape` checks a chosen program |
 | `svg.py` | `svgPathFor` (SVG next to the PNG), `readPngBytes`, `parsePngSize` (from the PNG header) and `buildSvgText` (SVG of that size, optionally with the PNG embedded as base64) |
@@ -20,6 +21,8 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 | `scene.py` | `TnzScene`: frame at a cell position, frame name to PNG path dictionary, list of used PNGs; see [scenes.md](scenes.md) |
 | `tnz_reader.py` | Parses a `.tnz` XML file into levels and cell runs |
 | `tahoma_project.py` | Finds the project (`tahomaproject.xml`) and resolves folder aliases such as `+extras` |
+| `scene_categories.py` | Scene categories: `readScenes` finds every `.tnz` and returns the PNGs each one uses; `SceneUsageCache` rereads a scene only when its modification time changed |
+| `file_walk.py` | `walkFiles` (visible files with a suffix) and `pathKey` (normalized path for comparing) |
 | `exporter.py` | `exportFiles`: copies PNGs, keeps names unique |
 | `config.py` | Immutable `Config` and `ConfigStore` (JSON file, defaults generated if missing) |
 | `paging.py` | `pageCount`, `clampPage`, `slicePage`: pure paging helpers |
@@ -34,6 +37,7 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 | `page_bar.py` | `PageBar`: previous / next buttons and page label |
 | `thumbnail_grid.py` | `ThumbnailGrid` and `ThumbnailCell`: scrollable, lazily loaded thumbnails |
 | `start_view.py` | Recent projects list and Browse |
+| `list_dialog.py` | `askConfirmList`: modal confirmation with a scrollable list, used by File > Clean |
 | `project_view.py` | Search box, folder list, paged grid for one project; search runs only on Enter or the Search button |
 
 `app.py` wires everything together: window, menu, status bar, config saving. `src/start.py` is the entry point used by `run.sh`.

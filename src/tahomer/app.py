@@ -18,6 +18,7 @@ from tahomer.session import ProjectSession
 from tahomer.svg_renderer import SvgRenderer
 from tahomer.svg_workflow import SvgWorkflow
 from tahomer.thumbnails import ThumbnailCache
+from tahomer.ui.list_dialog import askConfirmList
 from tahomer.ui.project_view import ProjectView, ProjectViewActions
 from tahomer.ui.start_view import StartView
 
@@ -25,6 +26,14 @@ WINDOW_TITLE = "Tahomer"
 WINDOW_SIZE = "1000x680"
 STATUS_PADDING = 4
 DELETE_TITLE = "Delete file"
+CLEAN_TITLE = "Clean unused PNGs"
+CLEAN_NEEDS_PROJECT = "Open a project first"
+NOTHING_TO_CLEAN = "Nothing to clean: every PNG is used by a scene"
+CLEAN_MESSAGE = (
+    "These {count} PNG files are not used by any scene and will be deleted, together with "
+    "their SVGs. This cannot be undone.\n\nSave your scenes in Tahoma2D first: frames used only "
+    "by unsaved changes would be listed here."
+)
 CHOOSE_INKSCAPE_TITLE = "Choose Inkscape program (inkscape.exe)"
 NOT_INKSCAPE_MESSAGE = "That is not Inkscape. Choose the inkscape program."
 
@@ -37,6 +46,7 @@ class TahomerApp:
         self._status = tk.StringVar()
         self._doubleClick = tk.StringVar(value=self._config.doubleClick.value)
         self._view: ttk.Frame | None = None
+        self._session: ProjectSession | None = None
         self._buildWindow()
 
     def run(self, initialProject: Path | None = None) -> None:
@@ -60,6 +70,7 @@ class TahomerApp:
         fileMenu = tk.Menu(menu, tearoff=False)
         fileMenu.add_command(label="Open project folder...", command=self._browseProject)
         fileMenu.add_command(label="Recent projects", command=self._showStart)
+        fileMenu.add_command(label="Clean...", command=self._cleanProject)
         fileMenu.add_command(label="Set editor...", command=self._chooseEditor)
         fileMenu.add_command(label="Set Inkscape...", command=self._chooseInkscape)
         fileMenu.add_cascade(label="Double-click action", menu=self._buildDoubleClickMenu(fileMenu))
@@ -92,6 +103,7 @@ class TahomerApp:
         view.pack(side="top", fill="both", expand=True)
 
     def _showStart(self) -> None:
+        self._session = None
         self._window.title(WINDOW_TITLE)
         self._showView(
             StartView(self._window, self._config.recentProjects, self._openProject, self._browseProject)
@@ -110,6 +122,7 @@ class TahomerApp:
         self._saveConfig(self._config.withRecentProject(str(path)))
         svg = SvgWorkflow(self._openInInkscape, self._renderSvg)
         session = ProjectSession(path, self._openInEditor, self._say, svg)
+        self._session = session
         self._window.title(f"{WINDOW_TITLE} - {path}")
         self._showView(self._buildProjectView(session))
 
@@ -178,12 +191,46 @@ class TahomerApp:
             self._saveConfig(self._config.withExportFolder(folder))
 
     def _deleteFile(self, session: ProjectSession, frameFile: FrameFile) -> None:
-        if not self._confirmDelete(frameFile.path.name):
+        if not self._confirmDelete(self._deleteTarget(session, frameFile)):
             return
         deleted, message = session.deleteFile(frameFile)
         if deleted:
             self._refreshProjectView()
         self._say(message)
+
+    def _deleteTarget(self, session: ProjectSession, frameFile: FrameFile) -> str:
+        if session.svgExists(frameFile):
+            return f"{frameFile.path.name} and {frameFile.path.stem}.svg"
+        return frameFile.path.name
+
+    def _cleanProject(self) -> None:
+        session = self._session
+        if session is None:
+            self._say(CLEAN_NEEDS_PROJECT)
+            return
+        plan = session.planCleanup()
+        if plan.problem != "":
+            messagebox.showwarning(CLEAN_TITLE, plan.problem, parent=self._window)
+            self._say(plan.problem)
+        elif len(plan.files) == 0:
+            self._say(NOTHING_TO_CLEAN)
+        elif self._confirmClean(session, plan.files):
+            self._runClean(session, plan.files)
+
+    def _confirmClean(self, session: ProjectSession, files: Sequence[FrameFile]) -> bool:
+        lines = []
+        for frameFile in files:
+            lines.append(session.cleanupLabel(frameFile))
+        message = CLEAN_MESSAGE.format(count=len(files))
+        return askConfirmList(self._window, CLEAN_TITLE, message, lines, "Delete all")
+
+    def _runClean(self, session: ProjectSession, files: Sequence[FrameFile]) -> None:
+        deleted, failures = session.cleanUp(files)
+        self._refreshProjectView()
+        if len(failures) == 0:
+            self._say(f"Cleaned {deleted} unused PNG files")
+        else:
+            self._say(f"Cleaned {deleted}; {len(failures)} failed, first: {failures[0]}")
 
     def _deleteSvg(self, session: ProjectSession, frameFile: FrameFile) -> None:
         name = f"{frameFile.path.stem}.svg"

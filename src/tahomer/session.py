@@ -2,10 +2,12 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from tahomer.aliases import OpenPath, Result, Say
+from tahomer.cleanup import CleanupPlan, buildPlan
 from tahomer.deletion import deletePath
 from tahomer.exporter import exportFiles
 from tahomer.frames import parseFrameName
 from tahomer.library import FrameFile, FrameLibrary
+from tahomer.scene_categories import SceneUsageCache, readScenes
 from tahomer.svg_workflow import SvgWorkflow
 
 
@@ -15,12 +17,16 @@ class ProjectSession:
         self._openFile = openFile
         self._say = say
         self._svg = svg
+        self._sceneCache = SceneUsageCache()
+        self._sceneProblems: list[str] = []
         self._library = FrameLibrary(())
         self.refresh()
 
     def refresh(self) -> None:
-        self._library = FrameLibrary.scan(self.root)
-        self._say(f"{len(self._library.files)} files in {self.root}")
+        scenes, problems = readScenes(self.root, self._sceneCache)
+        self._sceneProblems = problems
+        self._library = FrameLibrary.scan(self.root, scenes)
+        self._say(self._describeRefresh(problems))
 
     def categoryCounts(self) -> tuple[tuple[str, int], ...]:
         return self._library.categoryCounts()
@@ -48,7 +54,32 @@ class ProjectSession:
         return self._report(self._svg.compile(frameFile.path))
 
     def deleteFile(self, frameFile: FrameFile) -> Result:
-        return deletePath(frameFile.path)
+        deleted, message = deletePath(frameFile.path)
+        if not deleted or not self._svg.exists(frameFile.path):
+            return deleted, message
+        _, svgMessage = self._svg.delete(frameFile.path)
+        return deleted, f"{message}; {svgMessage}"
+
+    def planCleanup(self) -> CleanupPlan:
+        self.refresh()
+        return buildPlan(self._library, self._sceneProblems)
+
+    def cleanupLabel(self, frameFile: FrameFile) -> str:
+        label = frameFile.path.relative_to(self.root).as_posix()
+        if self._svg.exists(frameFile.path):
+            return f"{label} (+ SVG)"
+        return label
+
+    def cleanUp(self, frameFiles: Sequence[FrameFile]) -> tuple[int, list[str]]:
+        deleted = 0
+        failures: list[str] = []
+        for frameFile in frameFiles:
+            done, message = self.deleteFile(frameFile)
+            if done:
+                deleted += 1
+            else:
+                failures.append(message)
+        return deleted, failures
 
     def deleteSvg(self, frameFile: FrameFile) -> bool:
         return self._report(self._svg.delete(frameFile.path))
@@ -62,6 +93,12 @@ class ProjectSession:
         succeeded, message = result
         self._say(message)
         return succeeded
+
+    def _describeRefresh(self, problems: list[str]) -> str:
+        message = f"{len(self._library.files)} files in {self.root}"
+        if len(problems) == 0:
+            return message
+        return f"{message}; cannot read {len(problems)} scene(s), first: {problems[0]}"
 
     @staticmethod
     def _describeMatches(text: str, count: int) -> str:
