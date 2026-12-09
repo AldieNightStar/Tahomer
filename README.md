@@ -33,6 +33,10 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 
 `~/.tahomer/config.json`, created with defaults on first start. See [doc/config.md](doc/config.md).
 
+## Scene files
+
+Tahomer can read Tahoma2D scenes (`.tnz`) as a library: frame at a cell, frame name to PNG path, used PNGs. See [doc/scenes.md](doc/scenes.md). The app does not use it yet.
+
 ## Project layout
 
 See [doc/architecture.md](doc/architecture.md).

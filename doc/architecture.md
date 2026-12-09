@@ -17,6 +17,9 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 | `svg_workflow.py` | `SvgWorkflow`: edit (creates a missing SVG, with or without the embedded image), delete and compile; Inkscape opening and the renderer come in as callbacks |
 | `svg_renderer.py` | `SvgRenderer`: runs Inkscape (`--export-type=png --export-filename`) to render an SVG over its PNG |
 | `deletion.py` | `deletePath`: deletes one file and returns `(deleted, message)`; used for PNGs and SVGs |
+| `scene.py` | `TnzScene`: frame at a cell position, frame name to PNG path dictionary, list of used PNGs; see [scenes.md](scenes.md) |
+| `tnz_reader.py` | Parses a `.tnz` XML file into levels and cell runs |
+| `tahoma_project.py` | Finds the project (`tahomaproject.xml`) and resolves folder aliases such as `+extras` |
 | `exporter.py` | `exportFiles`: copies PNGs, keeps names unique |
 | `config.py` | Immutable `Config` and `ConfigStore` (JSON file, defaults generated if missing) |
 | `paging.py` | `pageCount`, `clampPage`, `slicePage`: pure paging helpers |
