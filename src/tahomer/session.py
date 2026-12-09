@@ -86,7 +86,7 @@ class ProjectSession:
 
     def cleanupLabel(self, frameFile: FrameFile) -> str:
         label = frameFile.path.relative_to(self.root).as_posix()
-        labels = []
+        labels: list[str] = []
         for workflow in self._existingSidecars(frameFile):
             labels.append(workflow.label)
         if len(labels) == 0:
@@ -113,7 +113,7 @@ class ProjectSession:
         return copied
 
     def _existingSidecars(self, frameFile: FrameFile) -> list[SidecarWorkflow]:
-        existing = []
+        existing: list[SidecarWorkflow] = []
         for workflow in self._sidecars:
             if workflow.exists(frameFile.path):
                 existing.append(workflow)

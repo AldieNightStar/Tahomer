@@ -100,7 +100,7 @@ class ProjectSessionTest(TempDirTestCase):
         self.assertIn("not found", self.said[-1])
 
     def test_deleteRemovesFile(self) -> None:
-        ok, message = self.session.deleteFile(makeFrameFile(self.root / "A.0001.png"))
+        ok, _ = self.session.deleteFile(makeFrameFile(self.root / "A.0001.png"))
         self.assertTrue(ok)
         self.assertFalse((self.root / "A.0001.png").exists())
 

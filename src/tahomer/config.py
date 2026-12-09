@@ -8,6 +8,7 @@ from tahomer.editor import detectInkscapePath, detectKritaPath, isKrita
 
 CONFIG_DIR_NAME = ".tahomer"
 CONFIG_FILE_NAME = "config.json"
+KRITA_RESOURCES_DIR_NAME = "krita-resources"
 MAX_RECENT_PROJECTS = 10
 DEFAULT_THUMBNAIL_SIZE = 128
 DEFAULT_PAGE_SIZE = 60
@@ -76,6 +77,10 @@ def defaultConfig() -> Config:
 
 def defaultConfigPath() -> Path:
     return Path.home() / CONFIG_DIR_NAME / CONFIG_FILE_NAME
+
+
+def defaultKritaResourceFolder() -> Path:
+    return Path.home() / CONFIG_DIR_NAME / KRITA_RESOURCES_DIR_NAME
 
 
 class ConfigStore:

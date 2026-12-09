@@ -4,7 +4,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from tahomer.aliases import Result
-from tahomer.config import Config, ConfigStore
+from tahomer.config import Config, ConfigStore, defaultKritaResourceFolder
 from tahomer.double_click import DOUBLE_CLICK_LABELS, DoubleClickAction, parseDoubleClickAction
 from tahomer.editor import (
     INKSCAPE_NOT_CONFIGURED_MESSAGE,
@@ -167,7 +167,8 @@ class TahomerApp:
     def _createKra(self, pngPath: Path, kraPath: Path) -> Result:
         self._say(f"Creating {kraPath.name} with Krita...")
         self._window.update_idletasks()
-        return KraCreator(self._config.kritaPath).create(pngPath, kraPath)
+        creator = KraCreator(self._config.kritaPath, defaultKritaResourceFolder())
+        return creator.create(pngPath, kraPath)
 
     def _openInInkscape(self, path: Path) -> Result:
         command = programCommand(self._config.inkscapePath)
@@ -239,7 +240,7 @@ class TahomerApp:
             self._runClean(session, plan.files)
 
     def _confirmClean(self, session: ProjectSession, files: Sequence[FrameFile]) -> bool:
-        lines = []
+        lines: list[str] = []
         for frameFile in files:
             lines.append(session.cleanupLabel(frameFile))
         message = CLEAN_MESSAGE.format(count=len(files))

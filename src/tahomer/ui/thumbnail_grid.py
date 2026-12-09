@@ -6,7 +6,7 @@ from tkinter import ttk
 
 from tahomer.library import FrameFile
 from tahomer.thumbnails import ThumbnailCache
-from tahomer.ui.widgets import bindWheel, wheelSteps
+from tahomer.ui.widgets import bindWheel, linkScrollbar, wheelSteps
 
 CELL_PADDING = 6
 CELL_MARGIN = 3
@@ -117,7 +117,8 @@ class ThumbnailGrid(ttk.Frame):
 
     def _buildCanvas(self) -> None:
         self._canvas = tk.Canvas(self, highlightthickness=0, yscrollincrement=WHEEL_PIXELS)
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=self._canvas.yview)
+        scrollbar = ttk.Scrollbar(self, orient="vertical")
+        linkScrollbar(scrollbar, self._canvas)
         self._canvas.configure(yscrollcommand=scrollbar.set)
         self._inner = tk.Frame(self._canvas)
         self._canvas.create_window((0, 0), window=self._inner, anchor="nw")

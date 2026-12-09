@@ -54,7 +54,7 @@ class FrameLibrary:
     def scan(
         root: str | Path, scenes: Mapping[str, frozenset[str]] | None = None
     ) -> "FrameLibrary":
-        files = []
+        files: list[FrameFile] = []
         for path in walkFiles(root, PNG_SUFFIX):
             category = categorize(path.relative_to(root))
             files.append(makeFrameFile(path, category))
@@ -71,7 +71,7 @@ class FrameLibrary:
     def unusedFiles(self) -> tuple[FrameFile, ...]:
         used = self._usedKeys()
         folders = self._foldersWithUsedFiles(used)
-        unused = []
+        unused: list[FrameFile] = []
         for frameFile in self._files:
             if frameFile.category in folders and pathKey(frameFile.path) not in used:
                 unused.append(frameFile)
@@ -81,7 +81,7 @@ class FrameLibrary:
         counts: dict[str, int] = {}
         for frameFile in self._files:
             counts[frameFile.category] = counts.get(frameFile.category, 0) + 1
-        result = []
+        result: list[tuple[str, int]] = []
         for name in sorted(counts, key=_categoryOrder):
             result.append((name, counts[name]))
         for name in sorted(self._sceneCounts, key=str.lower):

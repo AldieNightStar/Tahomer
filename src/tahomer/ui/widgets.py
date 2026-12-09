@@ -1,7 +1,7 @@
 import tkinter as tk
 from collections.abc import Callable
-from typing import Literal
 from tkinter import ttk
+from typing import Literal, cast
 
 WHEEL_EVENTS = ("<MouseWheel>", "<Button-4>", "<Button-5>")
 BUTTON_PADDING = 3
@@ -23,10 +23,14 @@ def setEnabled(widget: ttk.Widget, enabled: bool) -> None:
 
 
 def firstSelectedIndex(listbox: tk.Listbox) -> int | None:
-    selection: tuple[int, ...] = listbox.curselection()  # type: ignore[no-untyped-call]
+    selection = cast(tuple[int, ...], listbox.curselection())  # type: ignore[no-untyped-call]
     if len(selection) == 0:
         return None
     return selection[0]
+
+
+def linkScrollbar(scrollbar: ttk.Scrollbar, view: tk.Listbox | tk.Canvas) -> None:
+    scrollbar.configure(command=view.yview)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
 
 
 def bindWheel(widget: tk.Misc, handler: Callable[[tk.Event], None]) -> None:

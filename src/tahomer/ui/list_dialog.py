@@ -2,7 +2,7 @@ import tkinter as tk
 from collections.abc import Sequence
 from tkinter import ttk
 
-from tahomer.ui.widgets import BUTTON_PADDING, addButton
+from tahomer.ui.widgets import BUTTON_PADDING, addButton, linkScrollbar
 
 DIALOG_PADDING = 10
 LIST_HEIGHT = 16
@@ -40,7 +40,7 @@ class ListDialog(tk.Toplevel):
         listbox = tk.Listbox(
             holder, width=LIST_WIDTH, height=LIST_HEIGHT, yscrollcommand=scrollbar.set
         )
-        scrollbar.configure(command=listbox.yview)
+        linkScrollbar(scrollbar, listbox)
         scrollbar.pack(side="right", fill="y")
         listbox.pack(side="left", fill="both", expand=True)
         for line in lines:

@@ -105,25 +105,31 @@ class KraWorkflowTest(TempDirTestCase):
 
 
 class KraCreatorTest(TempDirTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.resources = self.root / "krita-resources"
+
     def makeRunner(self, returncode: int = 0, writes: bool = True) -> Any:
         self.calls: list[list[str]] = []
 
         def runner(arguments: list[str], **options: Any) -> SimpleNamespace:
             self.calls.append(arguments)
             if writes:
-                Path(arguments[3]).write_bytes(b"kra")
+                Path(arguments[-2]).write_bytes(b"kra")
             return SimpleNamespace(returncode=returncode, stderr="krita broke")
 
         return runner
 
-    def test_kritaIsCalledWithExportArguments(self) -> None:
-        creator = KraCreator("krita", self.makeRunner())
+    def test_kritaIsCalledWithItsOwnResourceFolderAndExportArguments(self) -> None:
+        creator = KraCreator("krita", self.resources, self.makeRunner())
         created, _ = creator.create(self.root / "A.png", self.root / "A.kra")
         self.assertTrue(created)
         self.assertEqual(
             self.calls[0],
             [
                 "krita",
+                "--resource-location",
+                str(self.resources),
                 "--export",
                 "--export-filename",
                 str(self.root / "A.kra"),
@@ -131,19 +137,24 @@ class KraCreatorTest(TempDirTestCase):
             ],
         )
 
+    def test_resourceFolderIsCreated(self) -> None:
+        creator = KraCreator("krita", self.resources, self.makeRunner())
+        creator.create(self.root / "A.png", self.root / "A.kra")
+        self.assertTrue(self.resources.is_dir())
+
     def test_unconfiguredCreatorFails(self) -> None:
-        created, message = KraCreator("").create(self.root / "A.png", self.root / "A.kra")
+        created, message = KraCreator("", self.resources).create(self.root / "A.png", self.root / "A.kra")
         self.assertFalse(created)
         self.assertIn("Krita not found", message)
 
     def test_failureCarriesKritaMessage(self) -> None:
-        creator = KraCreator("krita", self.makeRunner(returncode=1))
+        creator = KraCreator("krita", self.resources, self.makeRunner(returncode=1))
         created, message = creator.create(self.root / "A.png", self.root / "A.kra")
         self.assertFalse(created)
         self.assertIn("krita broke", message)
 
     def test_missingOutputIsAFailure(self) -> None:
-        creator = KraCreator("krita", self.makeRunner(writes=False))
+        creator = KraCreator("krita", self.resources, self.makeRunner(writes=False))
         created, message = creator.create(self.root / "A.png", self.root / "A.kra")
         self.assertFalse(created)
         self.assertIn("did not create", message)

@@ -17,7 +17,7 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 | `program_runner.py` | `runProgram`: runs a program, returns `(succeeded, message)`, handles start errors, failures and a timeout |
 | `sidecar.py` | `SidecarWorkflow`: the shared part of the SVG and KRA workflows (file next to the PNG: exists, delete, create-then-open, compile) |
 | `kra.py` | `kraPathFor` and `extractMergedImage`: a `.kra` is a zip; its `mergedimage.png` (the flattened image Krita saves) replaces the PNG |
-| `kra_creator.py` | `KraCreator`: runs `krita --export --export-filename file.kra file.png` to make a KRA from a PNG |
+| `kra_creator.py` | `KraCreator`: runs `krita --resource-location <own folder> --export --export-filename file.kra file.png` to make a KRA from a PNG. The own resource folder (`defaultKritaResourceFolder` in `config.py`) keeps the process from waiting on the resource database that a running Krita window locks |
 | `kra_workflow.py` | `KraWorkflow`: Edit in Krita (creates a missing KRA first), delete and compile |
 | `svg.py` | `svgPathFor` (SVG next to the PNG), `readPngBytes`, `parsePngSize` (from the PNG header) and `buildSvgText` (SVG of that size, optionally with the PNG embedded as base64) |
 | `svg_workflow.py` | `SvgWorkflow`: edit (creates a missing SVG, with or without the embedded image) and compile; Inkscape opening and the renderer come in as callbacks |
@@ -49,7 +49,7 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 
 ## Typing
 
-All code is fully typed and passes `mypy --strict` (`uvx mypy`). New code must be typed too.
+All code is fully typed and passes `mypy --strict` (`uvx mypy`) and `pyright` in strict mode (`uvx pyright`, the checker behind Pylance; `src` is its import root). New code must be typed too. Empty lists get an explicit type (`items: list[str] = []`) because pyright does not infer it from later `append` calls.
 
 ## Tests
 

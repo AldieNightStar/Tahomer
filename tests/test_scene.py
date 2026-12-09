@@ -83,7 +83,7 @@ class TnzSceneTest(TempDirTestCase):
         self.assertEqual(paths["A 5"], self.root / "extras" / "A.0005.png")
 
     def test_usedPngsAreUniqueAndSorted(self) -> None:
-        names = []
+        names: list[str] = []
         for path in self.loadScene().usedPngs():
             names.append(path.name)
         expected = ["A.0001.png", "A.0002.png", "A.0003.png", "A.0004.png"]
@@ -101,7 +101,7 @@ class TnzSceneTest(TempDirTestCase):
 
     def test_cellsAreOrderedByColumnThenRow(self) -> None:
         cells = self.loadScene().cells
-        order = []
+        order: list[tuple[int, int]] = []
         for cell in cells:
             order.append((cell.column, cell.row))
         self.assertEqual(order, sorted(order))

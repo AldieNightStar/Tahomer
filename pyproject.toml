@@ -12,3 +12,9 @@ package = false
 strict = true
 files = ["src", "tests"]
 mypy_path = "src"
+
+[tool.pyright]
+include = ["src", "tests"]
+extraPaths = ["src"]
+typeCheckingMode = "strict"
+pythonVersion = "3.10"

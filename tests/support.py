@@ -41,11 +41,11 @@ def makeSession(
 
 def buildSceneText(frames: tuple[tuple[str, int], ...]) -> bytes:
     ids: dict[str, int] = {}
-    cells = []
+    cells: list[str] = []
     for row, (name, number) in enumerate(frames):
         levelId = ids.setdefault(name, len(ids) + 1)
         cells.append(CELL_TEMPLATE.format(row=row, id=levelId, frame=number))
-    levels = []
+    levels: list[str] = []
     for name, levelId in ids.items():
         levels.append(LEVEL_TEMPLATE.format(id=levelId, name=name))
     text = SCENE_TEMPLATE.format(levels="".join(levels), cells="".join(cells))

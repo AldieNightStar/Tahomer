@@ -26,6 +26,10 @@ Example:
 }
 ```
 
+## Krita resource folder
+
+Creating a KRA runs the Krita command line with `--resource-location ~/.tahomer/krita-resources`. This folder is created automatically and is not configurable. It is separate from the folder your Krita window uses, so both can run at the same time. Deleting it is safe; Krita fills it again.
+
 ## Categories
 
 There is nothing to configure: every folder that contains PNGs is a category, named by its path inside the project (`extras`, `extras/Kerf`, `scenes/sceneIcons`). Files directly in the project folder go to `(project root)`. A folder does not include its subfolders.

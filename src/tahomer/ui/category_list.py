@@ -2,7 +2,7 @@ import tkinter as tk
 from collections.abc import Callable, Sequence
 from tkinter import ttk
 
-from tahomer.ui.widgets import firstSelectedIndex
+from tahomer.ui.widgets import firstSelectedIndex, linkScrollbar
 
 LIST_WIDTH = 32
 LIST_PADDING = 6
@@ -47,7 +47,7 @@ class CategoryList(ttk.Frame):
             activestyle="none",
             yscrollcommand=scrollbar.set,
         )
-        scrollbar.configure(command=listbox.yview)
+        linkScrollbar(scrollbar, listbox)
         scrollbar.pack(side="right", fill="y")
         listbox.pack(side="left", fill="both", expand=True)
         listbox.bind("<<ListboxSelect>>", lambda event: self._handleSelect())

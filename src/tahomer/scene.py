@@ -4,7 +4,7 @@ from pathlib import Path
 
 from tahomer.frames import FrameId
 from tahomer.tahoma_project import findProjectRoot, readFolderAliases, resolveFolder
-from tahomer.tnz_reader import CellRun, LevelInfo, SceneData, readScene
+from tahomer.tnz_reader import CellRun, LevelInfo, readScene
 
 PATTERN_MARK = ".."
 FRAME_DIGITS = 4
@@ -35,7 +35,7 @@ def _levelFolders(levels: dict[str, LevelInfo], scenePath: Path) -> dict[str, Pa
 
 
 def _expandRun(run: CellRun, level: LevelInfo, folder: Path) -> list[SceneCell]:
-    cells = []
+    cells: list[SceneCell] = []
     for offset in range(run.count):
         frame = run.frame + offset * run.step
         path = folder / _frameFileName(level.pattern, frame, run.letter)

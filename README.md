@@ -9,6 +9,7 @@ Browse the PNG frames of a Tahoma2D project, edit any frame in Krita (a .kra fil
 ./run.sh path/to/project # start and open a project directly
 ./run.sh test            # run the unit tests
 uvx mypy                 # type check (strict, configured in pyproject.toml)
+uvx pyright              # same checks as Pylance in VS Code (strict, configured in pyproject.toml)
 ```
 
 Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/uv/) and a Python with tkinter (uv's managed Python on Windows has it; on Linux install your distro's `python3-tk` if missing).
@@ -25,6 +26,7 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 - Double-click a thumbnail to run the double-click action: Edit in Krita (default), Edit in Inkscape or Copy name. Change it any time in File > Double-click action; the choice is saved. Right-click a thumbnail for the Krita and SVG actions, Copy name, Copy file name, Copy path. Delete... removes the file from disk after a confirmation (it cannot be undone; a scene that uses the frame will show it as missing). Thumbnails are captioned in the same `A 3` form that Copy name copies.
 - Right-click a frame for the Krita actions. The KRA always sits next to the PNG with the same name (`A.0001.png` and `A.0001.kra`). KRA files are not listed and have no thumbnails.
   - Edit in Krita opens the KRA in Krita. If the KRA does not exist, Krita first creates it from the PNG (the PNG becomes its base layer; this takes a few seconds, longer while Krita is running), then it is opened. An existing KRA is opened as it is.
+  - Krita is started for the creation with its own resource folder (`~/.tahomer/krita-resources`, option `--resource-location`). Without it, a Krita window that is already open locks Krita's resource database and the creation waits until that window is closed.
   - Compile from KRA takes the flattened image that Krita stores in the KRA when you save and replaces the PNG with it, so Tahoma2D shows the result. It needs no Krita install and works as soon as the KRA was saved.
   - Delete KRA... removes the KRA after a confirmation; the PNG stays. To start over from the PNG, delete the KRA and use Edit in Krita again.
   - Krita is found automatically on start. If it is not found, or you want another install, use File > Set Krita... and choose the krita program; any other program is refused.

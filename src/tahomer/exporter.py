@@ -19,7 +19,7 @@ def exportFiles(frameFiles: Iterable[FrameFile], destination: str | Path) -> tup
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     usedNames: set[str] = set()
-    copied = []
+    copied: list[Path] = []
     for frameFile in frameFiles:
         target = destination / _uniqueName(frameFile.path, usedNames)
         shutil.copy2(frameFile.path, target)

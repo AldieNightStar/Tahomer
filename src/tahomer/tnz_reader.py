@@ -91,7 +91,7 @@ def _readColumns(columns: ET.Element | None) -> tuple[CellRun, ...]:
 
 
 def _readColumn(column: ET.Element, index: int) -> list[CellRun]:
-    runs = []
+    runs: list[CellRun] = []
     for cell in column.findall(CELLS_PATH):
         run = _readCell(cell, index)
         if run is not None:
