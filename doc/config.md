@@ -6,7 +6,8 @@ File: `~/.tahomer/config.json` (File > Show config location in the app). Missing
 | --- | --- | --- |
 | `recentProjects` | Recently opened project folders, newest first, at most 10 | `[]` |
 | `editorCommand` | Program and arguments; `{file}` is replaced by the PNG path, and appended if absent | Krita if found |
-| `svgEditorCommand` | Program and arguments of the SVG editor; `{file}` works as above. Compile from SVG runs only the program, so it must be Inkscape | Inkscape if found |
+| `inkscapePath` | Path of the Inkscape program, used to open SVGs and to compile them to PNG. File > Set Inkscape refuses any other program | Inkscape if found |
+| `doubleClickAction` | What double-clicking a thumbnail does: `editor`, `inkscape` or `copyName`. Unknown values fall back to `editor` | `editor` |
 | `exportFolder` | Last export destination | `""` |
 | `thumbnailSize` | Thumbnail size in pixels | `128` |
 | `pageSize` | Thumbnails per page | `60` |
@@ -17,7 +18,8 @@ Example:
 {
   "recentProjects": ["D:/Animation/My Cartoon"],
   "editorCommand": ["C:/Program Files/Krita (x64)/bin/krita.exe", "{file}"],
-  "svgEditorCommand": ["C:/Program Files/Inkscape/bin/inkscape.exe", "{file}"],
+  "inkscapePath": "C:/Program Files/Inkscape/bin/inkscape.exe",
+  "doubleClickAction": "editor",
   "exportFolder": "D:/Exports",
   "thumbnailSize": 128,
   "pageSize": 60

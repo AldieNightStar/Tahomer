@@ -1,10 +1,10 @@
 import subprocess
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from tahomer.aliases import Result
-from tahomer.editor import SVG_NOT_CONFIGURED_MESSAGE
+from tahomer.editor import INKSCAPE_NOT_CONFIGURED_MESSAGE
 
 EXPORT_TYPE_ARGUMENT = "--export-type=png"
 EXPORT_FILE_ARGUMENT = "--export-filename={path}"
@@ -13,14 +13,14 @@ DECODE_ERRORS = "replace"
 
 class SvgRenderer:
     def __init__(
-        self, command: Sequence[str], runner: Callable[..., Any] = subprocess.run
+        self, inkscapePath: str, runner: Callable[..., Any] = subprocess.run
     ) -> None:
-        self._command = tuple(command)
+        self._inkscapePath = inkscapePath
         self._runner = runner
 
     def render(self, svgPath: Path, pngPath: Path) -> Result:
-        if len(self._command) == 0:
-            return False, SVG_NOT_CONFIGURED_MESSAGE
+        if self._inkscapePath == "":
+            return False, INKSCAPE_NOT_CONFIGURED_MESSAGE
         try:
             result = self._runner(
                 self._buildArguments(svgPath, pngPath),
@@ -36,7 +36,7 @@ class SvgRenderer:
 
     def _buildArguments(self, svgPath: Path, pngPath: Path) -> list[str]:
         return [
-            self._command[0],
+            self._inkscapePath,
             str(svgPath),
             EXPORT_TYPE_ARGUMENT,
             EXPORT_FILE_ARGUMENT.format(path=pngPath),

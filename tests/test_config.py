@@ -3,7 +3,7 @@ import json
 from tahomer.config import MAX_RECENT_PROJECTS, Config, ConfigStore
 from tests.support import TempDirTestCase
 
-DEFAULTS = Config(editorCommand=("editor", "{file}"), svgEditorCommand=("svgeditor", "{file}"))
+DEFAULTS = Config(editorCommand=("editor", "{file}"), inkscapePath="inkscape")
 
 
 class ConfigTest(TempDirTestCase):
@@ -49,12 +49,12 @@ class ConfigTest(TempDirTestCase):
         for index in range(MAX_RECENT_PROJECTS + 5):
             config = config.withRecentProject(str(index))
         self.assertEqual(len(config.recentProjects), MAX_RECENT_PROJECTS)
-    def test_svgEditorCommandIsStored(self) -> None:
+    def test_inkscapePathIsStored(self) -> None:
         store = self.makeStore()
-        store.save(DEFAULTS.withSvgEditorCommand(("ink", "{file}")))
-        self.assertEqual(store.load().svgEditorCommand, ("ink", "{file}"))
+        store.save(DEFAULTS.withInkscapePath("C:/Ink/inkscape.exe"))
+        self.assertEqual(store.load().inkscapePath, "C:/Ink/inkscape.exe")
 
-    def test_missingSvgEditorFallsBackToDefault(self) -> None:
+    def test_missingInkscapePathFallsBackToDefault(self) -> None:
         store = self.makeStore()
         store.path.write_text(json.dumps({"editorCommand": ["x"]}))
-        self.assertEqual(store.load().svgEditorCommand, DEFAULTS.svgEditorCommand)
+        self.assertEqual(store.load().inkscapePath, DEFAULTS.inkscapePath)

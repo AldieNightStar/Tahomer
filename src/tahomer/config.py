@@ -4,7 +4,8 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from tahomer.editor import detectEditorCommand, detectSvgEditorCommand
+from tahomer.double_click import DEFAULT_DOUBLE_CLICK, DoubleClickAction, parseDoubleClickAction
+from tahomer.editor import detectEditorCommand, detectInkscapePath
 
 CONFIG_DIR_NAME = ".tahomer"
 CONFIG_FILE_NAME = "config.json"
@@ -18,7 +19,8 @@ JSON_INDENT = 2
 class Config:
     recentProjects: tuple[str, ...] = ()
     editorCommand: tuple[str, ...] = ()
-    svgEditorCommand: tuple[str, ...] = ()
+    inkscapePath: str = ""
+    doubleClickAction: str = DEFAULT_DOUBLE_CLICK.value
     exportFolder: str = ""
     thumbnailSize: int = DEFAULT_THUMBNAIL_SIZE
     pageSize: int = DEFAULT_PAGE_SIZE
@@ -31,11 +33,18 @@ class Config:
     def withEditorCommand(self, command: Sequence[str]) -> "Config":
         return replace(self, editorCommand=tuple(command))
 
-    def withSvgEditorCommand(self, command: Sequence[str]) -> "Config":
-        return replace(self, svgEditorCommand=tuple(command))
+    def withInkscapePath(self, path: str) -> "Config":
+        return replace(self, inkscapePath=path)
+
+    def withDoubleClickAction(self, action: DoubleClickAction) -> "Config":
+        return replace(self, doubleClickAction=action.value)
 
     def withExportFolder(self, folder: str) -> "Config":
         return replace(self, exportFolder=folder)
+
+    @property
+    def doubleClick(self) -> DoubleClickAction:
+        return parseDoubleClickAction(self.doubleClickAction)
 
     def toDict(self) -> dict[str, Any]:
         return asdict(self)
@@ -45,7 +54,8 @@ class Config:
         return Config(
             recentProjects=tuple(data.get("recentProjects", defaults.recentProjects)),
             editorCommand=tuple(data.get("editorCommand", defaults.editorCommand)),
-            svgEditorCommand=tuple(data.get("svgEditorCommand", defaults.svgEditorCommand)),
+            inkscapePath=data.get("inkscapePath", defaults.inkscapePath),
+            doubleClickAction=data.get("doubleClickAction", defaults.doubleClickAction),
             exportFolder=data.get("exportFolder", defaults.exportFolder),
             thumbnailSize=data.get("thumbnailSize", defaults.thumbnailSize),
             pageSize=data.get("pageSize", defaults.pageSize),
@@ -53,9 +63,7 @@ class Config:
 
 
 def defaultConfig() -> Config:
-    return Config(
-        editorCommand=detectEditorCommand(), svgEditorCommand=detectSvgEditorCommand()
-    )
+    return Config(editorCommand=detectEditorCommand(), inkscapePath=detectInkscapePath())
 
 
 def defaultConfigPath() -> Path:

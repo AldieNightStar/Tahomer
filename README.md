@@ -20,13 +20,13 @@ Works on Linux and on Windows (git-bash). Requires [uv](https://docs.astral.sh/u
 - Results are paged (60 thumbnails per page by default), so big projects stay fast.
 - Type a frame name in the Frame box and press Enter or click Search. Typing alone does not search. `A1`, `A 1`, `A-1` and `A.0001` all find the same frame (`A.0001.png` as well as `A1.png`), and `A` lists every frame of level A. Search only looks inside the chosen folder.
 - Open in editor opens the typed frame (for example `A1`) directly in the editor. If several files match, search for it and double-click the one you want.
-- Double-click a thumbnail, or right-click it for Open, Copy name, Copy file name, Copy path. Delete... removes the file from disk after a confirmation (it cannot be undone; a scene that uses the frame will show it as missing). Thumbnails are captioned in the same `A 3` form that Copy name copies.
+- Double-click a thumbnail to run the double-click action: Open in editor (default), Open in Inkscape or Copy name. Change it any time in File > Double-click action; the choice is saved. Right-click a thumbnail for Open, Copy name, Copy file name, Copy path. Delete... removes the file from disk after a confirmation (it cannot be undone; a scene that uses the frame will show it as missing). Thumbnails are captioned in the same `A 3` form that Copy name copies.
 - Right-click a frame for the SVG actions. The SVG always sits next to the PNG with the same name (`A.0001.png` and `A.0001.svg`). SVG files are not listed and have no thumbnails.
-  - Edit SVG opens the SVG in the SVG editor. If the SVG does not exist it is created first, empty and with the PNG's size. An existing SVG is opened as it is.
+  - Edit SVG opens the SVG in Inkscape. If the SVG does not exist it is created first, empty and with the PNG's size. An existing SVG is opened as it is.
   - Edit SVG with image does the same, but a new SVG also gets the PNG embedded as base64 in a locked layer named Original, so the SVG does not depend on the PNG file any more.
   - Delete SVG... removes the SVG after a confirmation; the PNG stays. To start a frame's SVG over (for example to embed the image), delete it and use Edit SVG again.
   - Compile from SVG renders the SVG with Inkscape and replaces the PNG, so Tahoma2D shows the result. The background is transparent. An embedded Original layer is rendered too; hide it in Inkscape if you only want the drawing.
-  - File > Set SVG editor... changes the SVG editor. Compile from SVG runs the program of this setting, so it must be Inkscape.
+  - Inkscape is found automatically on start. If it is not found, or you want another install, use File > Set Inkscape... and choose the inkscape program; any other program is refused. Edit SVG and Compile from SVG both use it.
 - Export results... copies all results of the current search (every page) to a folder you choose.
 - Thumbnails refresh when the window gets focus again (for example after saving in Krita).
 ## Configuration

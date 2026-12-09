@@ -12,29 +12,43 @@ EDITOR_CANDIDATES = (
     "C:/Program Files/Krita (x64)/bin/krita.exe",
     "/usr/bin/krita",
 )
-SVG_EDITOR_CANDIDATES = (
+INKSCAPE_CANDIDATES = (
     "inkscape",
     "C:/Program Files/Inkscape/bin/inkscape.exe",
     "/usr/bin/inkscape",
 )
+INKSCAPE_PROGRAM_NAME = "inkscape"
 NOT_CONFIGURED_MESSAGE = "No editor configured. Use File > Set editor."
-SVG_NOT_CONFIGURED_MESSAGE = "No SVG editor configured. Use File > Set SVG editor."
+INKSCAPE_NOT_CONFIGURED_MESSAGE = "Inkscape not found. Use File > Set Inkscape."
 
 
-def _detectCommand(candidates: tuple[str, ...]) -> tuple[str, ...]:
+def _findProgram(candidates: tuple[str, ...]) -> str | None:
     for candidate in candidates:
         found = shutil.which(candidate)
         if found is not None:
-            return (found, FILE_PLACEHOLDER)
-    return ()
+            return found
+    return None
 
 
 def detectEditorCommand() -> tuple[str, ...]:
-    return _detectCommand(EDITOR_CANDIDATES)
+    found = _findProgram(EDITOR_CANDIDATES)
+    if found is None:
+        return ()
+    return (found, FILE_PLACEHOLDER)
 
 
-def detectSvgEditorCommand() -> tuple[str, ...]:
-    return _detectCommand(SVG_EDITOR_CANDIDATES)
+def detectInkscapePath() -> str:
+    return _findProgram(INKSCAPE_CANDIDATES) or ""
+
+
+def isInkscape(program: str | Path) -> bool:
+    return Path(program).stem.lower() == INKSCAPE_PROGRAM_NAME
+
+
+def inkscapeCommand(inkscapePath: str) -> tuple[str, ...]:
+    if inkscapePath == "":
+        return ()
+    return (inkscapePath,)
 
 
 class ExternalEditor:

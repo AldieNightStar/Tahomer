@@ -3,6 +3,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from tkinter import ttk
 
+from tahomer.double_click import DoubleClickAction
 from tahomer.library import FrameFile
 from tahomer.paging import clampPage, pageCount, slicePage
 from tahomer.thumbnails import ThumbnailCache
@@ -23,6 +24,7 @@ class ProjectViewActions:
     search: Callable[[str, str | None], tuple[FrameFile, ...]]
     openText: Callable[[str, str | None], bool]
     openFile: Callable[[FrameFile], bool]
+    doubleClickAction: Callable[[], DoubleClickAction]
     editSvg: Callable[[FrameFile, bool], bool]
     compileSvg: Callable[[FrameFile], None]
     deleteSvg: Callable[[FrameFile], None]
@@ -83,9 +85,18 @@ class ProjectView(ttk.Frame):
         self._pageBar = PageBar(content, lambda: self._turnPage(-1), lambda: self._turnPage(1))
         self._pageBar.pack(side="bottom", fill="x")
         self._grid = ThumbnailGrid(
-            content, cache, thumbnailSize, self._actions.openFile, self._showMenu
+            content, cache, thumbnailSize, self._activate, self._showMenu
         )
         self._grid.pack(side="top", fill="both", expand=True)
+
+    def _activate(self, frameFile: FrameFile) -> None:
+        action = self._actions.doubleClickAction()
+        if action is DoubleClickAction.INKSCAPE:
+            self._actions.editSvg(frameFile, False)
+        elif action is DoubleClickAction.COPY_NAME:
+            self._copyToClipboard(frameFile.frameId.label)
+        else:
+            self._actions.openFile(frameFile)
 
     def _onCategoryChosen(self, name: str) -> None:
         self._page = 0

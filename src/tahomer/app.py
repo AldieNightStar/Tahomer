@@ -5,7 +5,14 @@ from tkinter import filedialog, messagebox, ttk
 
 from tahomer.aliases import Result
 from tahomer.config import Config, ConfigStore
-from tahomer.editor import FILE_PLACEHOLDER, SVG_NOT_CONFIGURED_MESSAGE, ExternalEditor
+from tahomer.double_click import DOUBLE_CLICK_LABELS, DoubleClickAction, parseDoubleClickAction
+from tahomer.editor import (
+    FILE_PLACEHOLDER,
+    INKSCAPE_NOT_CONFIGURED_MESSAGE,
+    ExternalEditor,
+    inkscapeCommand,
+    isInkscape,
+)
 from tahomer.library import FrameFile
 from tahomer.session import ProjectSession
 from tahomer.svg_renderer import SvgRenderer
@@ -18,6 +25,8 @@ WINDOW_TITLE = "Tahomer"
 WINDOW_SIZE = "1000x680"
 STATUS_PADDING = 4
 DELETE_TITLE = "Delete file"
+CHOOSE_INKSCAPE_TITLE = "Choose Inkscape program (inkscape.exe)"
+NOT_INKSCAPE_MESSAGE = "That is not Inkscape. Choose the inkscape program."
 
 
 class TahomerApp:
@@ -26,6 +35,7 @@ class TahomerApp:
         self._config = store.load()
         self._window = tk.Tk()
         self._status = tk.StringVar()
+        self._doubleClick = tk.StringVar(value=self._config.doubleClick.value)
         self._view: ttk.Frame | None = None
         self._buildWindow()
 
@@ -51,12 +61,29 @@ class TahomerApp:
         fileMenu.add_command(label="Open project folder...", command=self._browseProject)
         fileMenu.add_command(label="Recent projects", command=self._showStart)
         fileMenu.add_command(label="Set editor...", command=self._chooseEditor)
-        fileMenu.add_command(label="Set SVG editor...", command=self._chooseSvgEditor)
+        fileMenu.add_command(label="Set Inkscape...", command=self._chooseInkscape)
+        fileMenu.add_cascade(label="Double-click action", menu=self._buildDoubleClickMenu(fileMenu))
         fileMenu.add_command(label="Show config location", command=self._showConfigPath)
         fileMenu.add_separator()
         fileMenu.add_command(label="Quit", command=self._window.destroy)
         menu.add_cascade(label="File", menu=fileMenu)
         self._window.configure(menu=menu)
+
+    def _buildDoubleClickMenu(self, parent: tk.Menu) -> tk.Menu:
+        menu = tk.Menu(parent, tearoff=False)
+        for action in DoubleClickAction:
+            menu.add_radiobutton(
+                label=DOUBLE_CLICK_LABELS[action],
+                variable=self._doubleClick,
+                value=action.value,
+                command=self._chooseDoubleClick,
+            )
+        return menu
+
+    def _chooseDoubleClick(self) -> None:
+        action = parseDoubleClickAction(self._doubleClick.get())
+        self._saveConfig(self._config.withDoubleClickAction(action))
+        self._say(f"Double-click: {DOUBLE_CLICK_LABELS[action]}")
 
     def _showView(self, view: ttk.Frame) -> None:
         if self._view is not None:
@@ -81,7 +108,7 @@ class TahomerApp:
             self._say(f"Folder not found: {path}")
             return
         self._saveConfig(self._config.withRecentProject(str(path)))
-        svg = SvgWorkflow(self._openInSvgEditor, self._renderSvg)
+        svg = SvgWorkflow(self._openInInkscape, self._renderSvg)
         session = ProjectSession(path, self._openInEditor, self._say, svg)
         self._window.title(f"{WINDOW_TITLE} - {path}")
         self._showView(self._buildProjectView(session))
@@ -92,6 +119,7 @@ class TahomerApp:
             search=session.search,
             openText=session.openFrame,
             openFile=session.openFile,
+            doubleClickAction=lambda: self._config.doubleClick,
             editSvg=session.editSvg,
             compileSvg=lambda frameFile: self._compileSvg(session, frameFile),
             deleteSvg=lambda frameFile: self._deleteSvg(session, frameFile),
@@ -109,28 +137,31 @@ class TahomerApp:
     def _openInEditor(self, path: Path) -> Result:
         return ExternalEditor(self._config.editorCommand).open(path)
 
-    def _openInSvgEditor(self, path: Path) -> Result:
+    def _openInInkscape(self, path: Path) -> Result:
         editor = ExternalEditor(
-            self._config.svgEditorCommand, notConfiguredMessage=SVG_NOT_CONFIGURED_MESSAGE
+            inkscapeCommand(self._config.inkscapePath),
+            notConfiguredMessage=INKSCAPE_NOT_CONFIGURED_MESSAGE,
         )
         return editor.open(path)
 
     def _renderSvg(self, svgPath: Path, pngPath: Path) -> Result:
-        return SvgRenderer(self._config.svgEditorCommand).render(svgPath, pngPath)
+        return SvgRenderer(self._config.inkscapePath).render(svgPath, pngPath)
 
     def _chooseEditor(self) -> None:
-        self._chooseProgram("Choose editor program", Config.withEditorCommand)
-
-    def _chooseSvgEditor(self) -> None:
-        self._chooseProgram("Choose SVG editor program", Config.withSvgEditorCommand)
-
-    def _chooseProgram(
-        self, title: str, update: Callable[[Config, tuple[str, ...]], Config]
-    ) -> None:
-        program = filedialog.askopenfilename(title=title)
+        program = filedialog.askopenfilename(title="Choose editor program")
         if program:
-            self._saveConfig(update(self._config, (program, FILE_PLACEHOLDER)))
+            self._saveConfig(self._config.withEditorCommand((program, FILE_PLACEHOLDER)))
             self._say(f"Editor set to {program}")
+
+    def _chooseInkscape(self) -> None:
+        program = filedialog.askopenfilename(title=CHOOSE_INKSCAPE_TITLE)
+        if not program:
+            return
+        if not isInkscape(program):
+            self._say(NOT_INKSCAPE_MESSAGE)
+            return
+        self._saveConfig(self._config.withInkscapePath(program))
+        self._say(f"Inkscape set to {program}")
 
     def _compileSvg(self, session: ProjectSession, frameFile: FrameFile) -> None:
         if session.compileSvg(frameFile):

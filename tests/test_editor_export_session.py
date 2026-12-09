@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from tahomer.aliases import Result
-from tahomer.editor import ExternalEditor
+from tahomer.editor import ExternalEditor, inkscapeCommand, isInkscape
 from tahomer.exporter import exportFiles
 from tahomer.library import makeFrameFile
 from tahomer.session import ProjectSession
@@ -37,6 +37,22 @@ class ExternalEditorTest(TempDirTestCase):
         opened, message = ExternalEditor(("x",), failingLauncher).open("A.png")
         self.assertFalse(opened)
         self.assertIn("nope", message)
+
+
+class InkscapeTest(TempDirTestCase):
+    def test_inkscapeProgramNamesAreAccepted(self) -> None:
+        self.assertTrue(isInkscape("C:/Program Files/Inkscape/bin/inkscape.exe"))
+        self.assertTrue(isInkscape("/usr/bin/Inkscape"))
+
+    def test_otherProgramsAreRejected(self) -> None:
+        self.assertFalse(isInkscape("C:/Program Files/Krita (x64)/bin/krita.exe"))
+        self.assertFalse(isInkscape("inkscape-helper.exe"))
+
+    def test_commandIsJustThePath(self) -> None:
+        self.assertEqual(inkscapeCommand("ink"), ("ink",))
+
+    def test_emptyPathGivesNoCommand(self) -> None:
+        self.assertEqual(inkscapeCommand(""), ())
 
 
 class ExporterTest(TempDirTestCase):

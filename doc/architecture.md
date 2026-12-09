@@ -7,13 +7,14 @@ Logic is separate from the UI; the UI talks to logic only through callbacks.
 | Module | Responsibility |
 | --- | --- |
 | `aliases.py` | Shared types: `Result` (`(succeeded, message)`), `Say`, `OpenPath`, `RenderSvg` |
+| `double_click.py` | `DoubleClickAction` (editor, Inkscape, copy name), its menu labels and `parseDoubleClickAction` |
 | `categories.py` | `categorize`: a PNG's category is the folder it is in, relative to the project |
 | `frames.py` | `FrameId` and `parseFrameName`: `A1`, `A.0001` and `A_0001` all mean level `A`, frame 1 |
 | `library.py` | `FrameLibrary`: scans a folder for PNGs, `find` (exact frame), `search` (filter) and `categoryCounts`, all optionally limited to a category |
 | `session.py` | `ProjectSession`: one open project; opens frames, exports, reports through a `say` callback |
-| `editor.py` | `ExternalEditor`: starts an editor program (PNG editor and SVG editor use the same class); detects Krita and Inkscape |
+| `editor.py` | `ExternalEditor`: starts an editor program (the PNG editor and Inkscape use the same class); detects Krita and Inkscape; `isInkscape` checks a chosen program |
 | `svg.py` | `svgPathFor` (SVG next to the PNG), `readPngBytes`, `parsePngSize` (from the PNG header) and `buildSvgText` (SVG of that size, optionally with the PNG embedded as base64) |
-| `svg_workflow.py` | `SvgWorkflow`: edit (creates a missing SVG, with or without the embedded image), delete and compile; the SVG editor and the renderer come in as callbacks |
+| `svg_workflow.py` | `SvgWorkflow`: edit (creates a missing SVG, with or without the embedded image), delete and compile; Inkscape opening and the renderer come in as callbacks |
 | `svg_renderer.py` | `SvgRenderer`: runs Inkscape (`--export-type=png --export-filename`) to render an SVG over its PNG |
 | `deletion.py` | `deletePath`: deletes one file and returns `(deleted, message)`; used for PNGs and SVGs |
 | `exporter.py` | `exportFiles`: copies PNGs, keeps names unique |

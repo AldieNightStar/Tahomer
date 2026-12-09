@@ -135,7 +135,7 @@ class SvgRendererTest(TempDirTestCase):
         return runner
 
     def test_inkscapeIsCalledWithExportArguments(self) -> None:
-        renderer = SvgRenderer(("ink", "{file}"), self.makeRunner())
+        renderer = SvgRenderer("ink", self.makeRunner())
         rendered, _ = renderer.render(self.root / "A.svg", self.root / "A.png")
         self.assertTrue(rendered)
         self.assertEqual(
@@ -149,12 +149,12 @@ class SvgRendererTest(TempDirTestCase):
         )
 
     def test_unconfiguredRendererFails(self) -> None:
-        rendered, message = SvgRenderer(()).render(self.root / "A.svg", self.root / "A.png")
+        rendered, message = SvgRenderer("").render(self.root / "A.svg", self.root / "A.png")
         self.assertFalse(rendered)
-        self.assertIn("No SVG editor", message)
+        self.assertIn("Inkscape not found", message)
 
     def test_failureCarriesInkscapeMessage(self) -> None:
-        renderer = SvgRenderer(("ink",), self.makeRunner(1, "broken svg"))
+        renderer = SvgRenderer("ink", self.makeRunner(1, "broken svg"))
         rendered, message = renderer.render(self.root / "A.svg", self.root / "A.png")
         self.assertFalse(rendered)
         self.assertIn("broken svg", message)
@@ -163,7 +163,7 @@ class SvgRendererTest(TempDirTestCase):
         def failingRunner(arguments: list[str], **options: Any) -> SimpleNamespace:
             raise FileNotFoundError("nope")
 
-        rendered, message = SvgRenderer(("ink",), failingRunner).render(
+        rendered, message = SvgRenderer("ink", failingRunner).render(
             self.root / "A.svg", self.root / "A.png"
         )
         self.assertFalse(rendered)
