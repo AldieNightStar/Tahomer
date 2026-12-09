@@ -3,7 +3,7 @@ import json
 from tahomer.config import MAX_RECENT_PROJECTS, Config, ConfigStore
 from tests.support import TempDirTestCase
 
-DEFAULTS = Config(editorCommand=("editor", "{file}"), inkscapePath="inkscape")
+DEFAULTS = Config(kritaPath="krita", inkscapePath="inkscape")
 
 
 class ConfigTest(TempDirTestCase):
@@ -26,7 +26,7 @@ class ConfigTest(TempDirTestCase):
         store.path.write_text(json.dumps({"exportFolder": "x"}))
         loaded = store.load()
         self.assertEqual(loaded.exportFolder, "x")
-        self.assertEqual(loaded.editorCommand, DEFAULTS.editorCommand)
+        self.assertEqual(loaded.kritaPath, DEFAULTS.kritaPath)
         self.assertEqual(loaded.pageSize, DEFAULTS.pageSize)
 
     def test_unknownKeysFromOlderVersionsAreIgnored(self) -> None:
@@ -53,6 +53,21 @@ class ConfigTest(TempDirTestCase):
         store = self.makeStore()
         store.save(DEFAULTS.withInkscapePath("C:/Ink/inkscape.exe"))
         self.assertEqual(store.load().inkscapePath, "C:/Ink/inkscape.exe")
+
+    def test_kritaPathIsStored(self) -> None:
+        store = self.makeStore()
+        store.save(DEFAULTS.withKritaPath("C:/Krita/krita.exe"))
+        self.assertEqual(store.load().kritaPath, "C:/Krita/krita.exe")
+
+    def test_earlierEditorCommandWithKritaIsKept(self) -> None:
+        store = self.makeStore()
+        store.path.write_text(json.dumps({"editorCommand": ["C:/Krita/krita.exe", "{file}"]}))
+        self.assertEqual(store.load().kritaPath, "C:/Krita/krita.exe")
+
+    def test_earlierEditorCommandWithOtherProgramIsIgnored(self) -> None:
+        store = self.makeStore()
+        store.path.write_text(json.dumps({"editorCommand": ["gimp", "{file}"]}))
+        self.assertEqual(store.load().kritaPath, DEFAULTS.kritaPath)
 
     def test_missingInkscapePathFallsBackToDefault(self) -> None:
         store = self.makeStore()

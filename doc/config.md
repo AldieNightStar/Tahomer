@@ -5,9 +5,9 @@ File: `~/.tahomer/config.json` (File > Show config location in the app). Missing
 | Key | Meaning | Default |
 | --- | --- | --- |
 | `recentProjects` | Recently opened project folders, newest first, at most 10 | `[]` |
-| `editorCommand` | Program and arguments; `{file}` is replaced by the PNG path, and appended if absent | Krita if found |
+| `kritaPath` | Path of the Krita program, used to edit frames (it also creates the KRA from the PNG). File > Set Krita refuses any other program. An earlier `editorCommand` that points to Krita is taken over | Krita if found |
 | `inkscapePath` | Path of the Inkscape program, used to open SVGs and to compile them to PNG. File > Set Inkscape refuses any other program | Inkscape if found |
-| `doubleClickAction` | What double-clicking a thumbnail does: `editor`, `inkscape` or `copyName`. Unknown values fall back to `editor` | `editor` |
+| `doubleClickAction` | What double-clicking a thumbnail does: `krita`, `inkscape` or `copyName`. Unknown values fall back to `krita` (the earlier values `editor` and `svg` still work) | `krita` |
 | `exportFolder` | Last export destination | `""` |
 | `thumbnailSize` | Thumbnail size in pixels | `128` |
 | `pageSize` | Thumbnails per page | `60` |
@@ -17,9 +17,9 @@ Example:
 ```json
 {
   "recentProjects": ["D:/Animation/My Cartoon"],
-  "editorCommand": ["C:/Program Files/Krita (x64)/bin/krita.exe", "{file}"],
+  "kritaPath": "C:/Program Files/Krita (x64)/bin/krita.exe",
   "inkscapePath": "C:/Program Files/Inkscape/bin/inkscape.exe",
-  "doubleClickAction": "editor",
+  "doubleClickAction": "krita",
   "exportFolder": "D:/Exports",
   "thumbnailSize": 128,
   "pageSize": 60

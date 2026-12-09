@@ -1,11 +1,10 @@
 import json
-from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from tahomer.double_click import DEFAULT_DOUBLE_CLICK, DoubleClickAction, parseDoubleClickAction
-from tahomer.editor import detectEditorCommand, detectInkscapePath
+from tahomer.editor import detectInkscapePath, detectKritaPath, isKrita
 
 CONFIG_DIR_NAME = ".tahomer"
 CONFIG_FILE_NAME = "config.json"
@@ -18,7 +17,7 @@ JSON_INDENT = 2
 @dataclass(frozen=True)
 class Config:
     recentProjects: tuple[str, ...] = ()
-    editorCommand: tuple[str, ...] = ()
+    kritaPath: str = ""
     inkscapePath: str = ""
     doubleClickAction: str = DEFAULT_DOUBLE_CLICK.value
     exportFolder: str = ""
@@ -30,8 +29,8 @@ class Config:
         recent = (project,) + others
         return replace(self, recentProjects=recent[:MAX_RECENT_PROJECTS])
 
-    def withEditorCommand(self, command: Sequence[str]) -> "Config":
-        return replace(self, editorCommand=tuple(command))
+    def withKritaPath(self, path: str) -> "Config":
+        return replace(self, kritaPath=path)
 
     def withInkscapePath(self, path: str) -> "Config":
         return replace(self, inkscapePath=path)
@@ -53,7 +52,7 @@ class Config:
     def fromDict(data: dict[str, Any], defaults: "Config") -> "Config":
         return Config(
             recentProjects=tuple(data.get("recentProjects", defaults.recentProjects)),
-            editorCommand=tuple(data.get("editorCommand", defaults.editorCommand)),
+            kritaPath=_readKritaPath(data, defaults),
             inkscapePath=data.get("inkscapePath", defaults.inkscapePath),
             doubleClickAction=data.get("doubleClickAction", defaults.doubleClickAction),
             exportFolder=data.get("exportFolder", defaults.exportFolder),
@@ -62,8 +61,17 @@ class Config:
         )
 
 
+def _readKritaPath(data: dict[str, Any], defaults: Config) -> str:
+    if "kritaPath" in data:
+        return str(data["kritaPath"])
+    earlier = tuple(data.get("editorCommand", ()))
+    if len(earlier) > 0 and isKrita(earlier[0]):
+        return str(earlier[0])
+    return defaults.kritaPath
+
+
 def defaultConfig() -> Config:
-    return Config(editorCommand=detectEditorCommand(), inkscapePath=detectInkscapePath())
+    return Config(kritaPath=detectKritaPath(), inkscapePath=detectInkscapePath())
 
 
 def defaultConfigPath() -> Path:

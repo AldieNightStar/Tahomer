@@ -7,14 +7,19 @@ from tahomer.aliases import Result
 from tahomer.config import Config, ConfigStore
 from tahomer.double_click import DOUBLE_CLICK_LABELS, DoubleClickAction, parseDoubleClickAction
 from tahomer.editor import (
-    FILE_PLACEHOLDER,
     INKSCAPE_NOT_CONFIGURED_MESSAGE,
+    KRITA_NOT_CONFIGURED_MESSAGE,
     ExternalEditor,
-    inkscapeCommand,
     isInkscape,
+    isKrita,
+    programCommand,
 )
+from tahomer.kra import KRA_SUFFIX
+from tahomer.kra_creator import KraCreator
+from tahomer.kra_workflow import KraWorkflow
 from tahomer.library import FrameFile
 from tahomer.session import ProjectSession
+from tahomer.svg import SVG_SUFFIX
 from tahomer.svg_renderer import SvgRenderer
 from tahomer.svg_workflow import SvgWorkflow
 from tahomer.thumbnails import ThumbnailCache
@@ -26,16 +31,21 @@ WINDOW_TITLE = "Tahomer"
 WINDOW_SIZE = "1000x680"
 STATUS_PADDING = 4
 DELETE_TITLE = "Delete file"
+CONFIG_TITLE = "Config location"
+CONFIG_MESSAGE = "{path}\n\nThe path was copied to the clipboard."
 CLEAN_TITLE = "Clean unused PNGs"
 CLEAN_NEEDS_PROJECT = "Open a project first"
 NOTHING_TO_CLEAN = "Nothing to clean: every PNG is used by a scene"
 CLEAN_MESSAGE = (
     "These {count} PNG files are not used by any scene and will be deleted, together with "
-    "their SVGs. This cannot be undone.\n\nSave your scenes in Tahoma2D first: frames used only "
+    "their SVGs and KRAs. This cannot be undone.\n\nSave your scenes in Tahoma2D first: frames used only "
     "by unsaved changes would be listed here."
 )
-CHOOSE_INKSCAPE_TITLE = "Choose Inkscape program (inkscape.exe)"
-NOT_INKSCAPE_MESSAGE = "That is not Inkscape. Choose the inkscape program."
+CHOOSE_PROGRAM_TITLE = "Choose the {name} program ({program})"
+NOT_PROGRAM_MESSAGE = "That is not {name}. Choose the {program} program."
+PROGRAM_SET_MESSAGE = "{name} set to {path}"
+KRITA_NAME = "Krita"
+INKSCAPE_NAME = "Inkscape"
 
 
 class TahomerApp:
@@ -71,7 +81,7 @@ class TahomerApp:
         fileMenu.add_command(label="Open project folder...", command=self._browseProject)
         fileMenu.add_command(label="Recent projects", command=self._showStart)
         fileMenu.add_command(label="Clean...", command=self._cleanProject)
-        fileMenu.add_command(label="Set editor...", command=self._chooseEditor)
+        fileMenu.add_command(label="Set Krita...", command=self._chooseKrita)
         fileMenu.add_command(label="Set Inkscape...", command=self._chooseInkscape)
         fileMenu.add_cascade(label="Double-click action", menu=self._buildDoubleClickMenu(fileMenu))
         fileMenu.add_command(label="Show config location", command=self._showConfigPath)
@@ -121,7 +131,8 @@ class TahomerApp:
             return
         self._saveConfig(self._config.withRecentProject(str(path)))
         svg = SvgWorkflow(self._openInInkscape, self._renderSvg)
-        session = ProjectSession(path, self._openInEditor, self._say, svg)
+        kra = KraWorkflow(self._openInKrita, self._createKra)
+        session = ProjectSession(path, self._say, svg, kra)
         self._session = session
         self._window.title(f"{WINDOW_TITLE} - {path}")
         self._showView(self._buildProjectView(session))
@@ -131,10 +142,12 @@ class TahomerApp:
             categories=session.categoryCounts,
             search=session.search,
             openText=session.openFrame,
-            openFile=session.openFile,
+            editKra=session.editKra,
             doubleClickAction=lambda: self._config.doubleClick,
+            compileKra=lambda frameFile: self._compileAndRefresh(session.compileKra, frameFile),
+            deleteKra=lambda frameFile: self._deleteKra(session, frameFile),
             editSvg=session.editSvg,
-            compileSvg=lambda frameFile: self._compileSvg(session, frameFile),
+            compileSvg=lambda frameFile: self._compileAndRefresh(session.compileSvg, frameFile),
             deleteSvg=lambda frameFile: self._deleteSvg(session, frameFile),
             export=lambda files: self._exportFiles(session, files),
             delete=lambda frameFile: self._deleteFile(session, frameFile),
@@ -147,37 +160,50 @@ class TahomerApp:
             self._window, cache, self._config.thumbnailSize, self._config.pageSize, actions
         )
 
-    def _openInEditor(self, path: Path) -> Result:
-        return ExternalEditor(self._config.editorCommand).open(path)
+    def _openInKrita(self, path: Path) -> Result:
+        command = programCommand(self._config.kritaPath)
+        return ExternalEditor(command, KRITA_NOT_CONFIGURED_MESSAGE).open(path)
+
+    def _createKra(self, pngPath: Path, kraPath: Path) -> Result:
+        self._say(f"Creating {kraPath.name} with Krita...")
+        self._window.update_idletasks()
+        return KraCreator(self._config.kritaPath).create(pngPath, kraPath)
 
     def _openInInkscape(self, path: Path) -> Result:
-        editor = ExternalEditor(
-            inkscapeCommand(self._config.inkscapePath),
-            notConfiguredMessage=INKSCAPE_NOT_CONFIGURED_MESSAGE,
-        )
-        return editor.open(path)
+        command = programCommand(self._config.inkscapePath)
+        return ExternalEditor(command, INKSCAPE_NOT_CONFIGURED_MESSAGE).open(path)
 
     def _renderSvg(self, svgPath: Path, pngPath: Path) -> Result:
         return SvgRenderer(self._config.inkscapePath).render(svgPath, pngPath)
 
-    def _chooseEditor(self) -> None:
-        program = filedialog.askopenfilename(title="Choose editor program")
-        if program:
-            self._saveConfig(self._config.withEditorCommand((program, FILE_PLACEHOLDER)))
-            self._say(f"Editor set to {program}")
+    def _chooseKrita(self) -> None:
+        self._chooseProgram(KRITA_NAME, "krita", isKrita, self._config.withKritaPath)
 
     def _chooseInkscape(self) -> None:
-        program = filedialog.askopenfilename(title=CHOOSE_INKSCAPE_TITLE)
-        if not program:
-            return
-        if not isInkscape(program):
-            self._say(NOT_INKSCAPE_MESSAGE)
-            return
-        self._saveConfig(self._config.withInkscapePath(program))
-        self._say(f"Inkscape set to {program}")
+        self._chooseProgram(INKSCAPE_NAME, "inkscape", isInkscape, self._config.withInkscapePath)
 
-    def _compileSvg(self, session: ProjectSession, frameFile: FrameFile) -> None:
-        if session.compileSvg(frameFile):
+    def _chooseProgram(
+        self,
+        name: str,
+        program: str,
+        matches: Callable[[str], bool],
+        withPath: Callable[[str], Config],
+    ) -> None:
+        path = filedialog.askopenfilename(
+            title=CHOOSE_PROGRAM_TITLE.format(name=name, program=program)
+        )
+        if not path:
+            return
+        if not matches(path):
+            self._say(NOT_PROGRAM_MESSAGE.format(name=name, program=program))
+            return
+        self._saveConfig(withPath(path))
+        self._say(PROGRAM_SET_MESSAGE.format(name=name, path=path))
+
+    def _compileAndRefresh(
+        self, compile: Callable[[FrameFile], bool], frameFile: FrameFile
+    ) -> None:
+        if compile(frameFile):
             self._refreshProjectView()
 
     def _exportFiles(self, session: ProjectSession, files: Sequence[FrameFile]) -> None:
@@ -191,17 +217,12 @@ class TahomerApp:
             self._saveConfig(self._config.withExportFolder(folder))
 
     def _deleteFile(self, session: ProjectSession, frameFile: FrameFile) -> None:
-        if not self._confirmDelete(self._deleteTarget(session, frameFile)):
+        if not self._confirmDelete(", ".join(session.fileNames(frameFile))):
             return
         deleted, message = session.deleteFile(frameFile)
         if deleted:
             self._refreshProjectView()
         self._say(message)
-
-    def _deleteTarget(self, session: ProjectSession, frameFile: FrameFile) -> str:
-        if session.svgExists(frameFile):
-            return f"{frameFile.path.name} and {frameFile.path.stem}.svg"
-        return frameFile.path.name
 
     def _cleanProject(self) -> None:
         session = self._session
@@ -233,10 +254,22 @@ class TahomerApp:
             self._say(f"Cleaned {deleted}; {len(failures)} failed, first: {failures[0]}")
 
     def _deleteSvg(self, session: ProjectSession, frameFile: FrameFile) -> None:
-        name = f"{frameFile.path.stem}.svg"
-        if session.svgExists(frameFile) and not self._confirmDelete(name):
+        self._deleteSidecar(frameFile, SVG_SUFFIX, session.svgExists, session.deleteSvg)
+
+    def _deleteKra(self, session: ProjectSession, frameFile: FrameFile) -> None:
+        self._deleteSidecar(frameFile, KRA_SUFFIX, session.kraExists, session.deleteKra)
+
+    def _deleteSidecar(
+        self,
+        frameFile: FrameFile,
+        suffix: str,
+        exists: Callable[[FrameFile], bool],
+        delete: Callable[[FrameFile], bool],
+    ) -> None:
+        name = f"{frameFile.path.stem}{suffix}"
+        if exists(frameFile) and not self._confirmDelete(name):
             return
-        session.deleteSvg(frameFile)
+        delete(frameFile)
 
     def _confirmDelete(self, name: str) -> bool:
         question = f"Delete {name} from disk? This cannot be undone."
@@ -247,7 +280,10 @@ class TahomerApp:
         self._store.save(config)
 
     def _showConfigPath(self) -> None:
-        self._say(f"Config file: {self._store.path}")
+        text = str(self._store.path)
+        self._window.clipboard_clear()
+        self._window.clipboard_append(text)
+        messagebox.showinfo(CONFIG_TITLE, CONFIG_MESSAGE.format(path=text), parent=self._window)
 
     def _say(self, text: str) -> None:
         self._status.set(text)

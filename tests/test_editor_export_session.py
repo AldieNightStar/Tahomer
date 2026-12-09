@@ -1,40 +1,32 @@
 from pathlib import Path
 
 from tahomer.aliases import Result
-from tahomer.editor import ExternalEditor, inkscapeCommand, isInkscape
+from tahomer.editor import ExternalEditor, isInkscape, isKrita, programCommand
 from tahomer.exporter import exportFiles
 from tahomer.library import makeFrameFile
-from tahomer.session import ProjectSession
-from tahomer.svg_workflow import SvgWorkflow
-from tests.support import TempDirTestCase
+from tests.support import TempDirTestCase, makeSession
+
+NOT_CONFIGURED = "not configured"
 
 
 class ExternalEditorTest(TempDirTestCase):
-    def test_placeholderIsReplaced(self) -> None:
+    def test_fileIsAppendedToTheCommand(self) -> None:
         launched: list[list[str]] = []
-        editor = ExternalEditor(("krita", "--open", "{file}"), launched.append)
-        opened, _ = editor.open(self.root / "A.png")
+        editor = ExternalEditor(("krita",), NOT_CONFIGURED, launched.append)
+        opened, _ = editor.open(self.root / "A.kra")
         self.assertTrue(opened)
-        self.assertEqual(launched[0], ["krita", "--open", str(self.root / "A.png")])
+        self.assertEqual(launched[0], ["krita", str(self.root / "A.kra")])
 
-    def test_fileIsAppendedWithoutPlaceholder(self) -> None:
-        launched: list[list[str]] = []
-        ExternalEditor(("krita",), launched.append).open("A.png")
-        self.assertEqual(launched[0], ["krita", "A.png"])
-
-    def test_unconfiguredEditorFails(self) -> None:
-        opened, _ = ExternalEditor(()).open("A.png")
+    def test_unconfiguredEditorFailsWithItsMessage(self) -> None:
+        opened, message = ExternalEditor((), NOT_CONFIGURED).open("A.svg")
         self.assertFalse(opened)
-
-    def test_notConfiguredMessageIsCustomizable(self) -> None:
-        _, message = ExternalEditor((), notConfiguredMessage="none").open("A.svg")
-        self.assertEqual(message, "none")
+        self.assertEqual(message, NOT_CONFIGURED)
 
     def test_missingProgramFailsWithMessage(self) -> None:
         def failingLauncher(arguments: list[str]) -> None:
             raise FileNotFoundError("nope")
 
-        opened, message = ExternalEditor(("x",), failingLauncher).open("A.png")
+        opened, message = ExternalEditor(("x",), NOT_CONFIGURED, failingLauncher).open("A.png")
         self.assertFalse(opened)
         self.assertIn("nope", message)
 
@@ -49,10 +41,21 @@ class InkscapeTest(TempDirTestCase):
         self.assertFalse(isInkscape("inkscape-helper.exe"))
 
     def test_commandIsJustThePath(self) -> None:
-        self.assertEqual(inkscapeCommand("ink"), ("ink",))
+        self.assertEqual(programCommand("ink"), ("ink",))
 
     def test_emptyPathGivesNoCommand(self) -> None:
-        self.assertEqual(inkscapeCommand(""), ())
+        self.assertEqual(programCommand(""), ())
+
+
+class KritaTest(TempDirTestCase):
+    def test_kritaProgramNamesAreAccepted(self) -> None:
+        self.assertTrue(isKrita("C:/Program Files/Krita (x64)/bin/krita.exe"))
+        self.assertTrue(isKrita("/usr/bin/Krita"))
+        self.assertTrue(isKrita("krita.com"))
+
+    def test_otherProgramsAreRejected(self) -> None:
+        self.assertFalse(isKrita("C:/Program Files/Inkscape/bin/inkscape.exe"))
+        self.assertFalse(isKrita("kritarunner.exe"))
 
 
 class ExporterTest(TempDirTestCase):
@@ -72,8 +75,7 @@ class ProjectSessionTest(TempDirTestCase):
         self.touch("B.0002.png")
         self.opened: list[str] = []
         self.said: list[str] = []
-        svg = SvgWorkflow(self.fakeOpen, lambda svgPath, pngPath: (True, "compiled"))
-        self.session = ProjectSession(self.root, self.fakeOpen, self.said.append, svg)
+        self.session = makeSession(self.root, self.said.append, self.fakeOpen)
 
     def fakeOpen(self, path: Path) -> Result:
         self.opened.append(path.name)
@@ -81,7 +83,8 @@ class ProjectSessionTest(TempDirTestCase):
 
     def test_uniqueFrameIsOpened(self) -> None:
         self.assertTrue(self.session.openFrame("B2"))
-        self.assertEqual(self.opened, ["B.0002.png"])
+        self.assertEqual(self.opened, ["B.0002.kra"])
+        self.assertTrue((self.root / "B.0002.kra").exists())
 
     def test_ambiguousFrameIsNotOpened(self) -> None:
         self.assertFalse(self.session.openFrame("A1"))
@@ -90,7 +93,7 @@ class ProjectSessionTest(TempDirTestCase):
 
     def test_sameFrameInTwoFoldersOpensTheChosenOne(self) -> None:
         self.assertTrue(self.session.openFrame("A1", "sub"))
-        self.assertEqual(self.opened, ["A1.png"])
+        self.assertEqual(self.opened, ["A1.kra"])
 
     def test_frameFromAnotherFolderIsNotFound(self) -> None:
         self.assertFalse(self.session.openFrame("B2", "sub"))

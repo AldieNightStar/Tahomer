@@ -2,16 +2,16 @@ from enum import Enum
 
 
 class DoubleClickAction(Enum):
-    EDITOR = "editor"
+    KRITA = "krita"
     INKSCAPE = "inkscape"
     COPY_NAME = "copyName"
 
 
-DEFAULT_DOUBLE_CLICK = DoubleClickAction.EDITOR
-LEGACY_VALUES = {"svg": DoubleClickAction.INKSCAPE}
+DEFAULT_DOUBLE_CLICK = DoubleClickAction.KRITA
+LEGACY_VALUES = {"svg": DoubleClickAction.INKSCAPE, "editor": DoubleClickAction.KRITA}
 DOUBLE_CLICK_LABELS = {
-    DoubleClickAction.EDITOR: "Open in editor",
-    DoubleClickAction.INKSCAPE: "Open in Inkscape",
+    DoubleClickAction.KRITA: "Edit in Krita",
+    DoubleClickAction.INKSCAPE: "Edit in Inkscape",
     DoubleClickAction.COPY_NAME: "Copy name",
 }
 

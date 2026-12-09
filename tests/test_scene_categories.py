@@ -3,9 +3,7 @@ import os
 from tahomer.file_walk import pathKey
 from tahomer.library import FrameLibrary
 from tahomer.scene_categories import SceneUsageCache, readScenes, sceneCategoryName
-from tahomer.session import ProjectSession
-from tahomer.svg_workflow import SvgWorkflow
-from tests.support import TempDirTestCase, buildSceneText
+from tests.support import TempDirTestCase, buildSceneText, makeSession
 
 SCENE_FILE = "scenes/one.tnz"
 SCENE_CATEGORY = "scene: scenes/one"
@@ -63,9 +61,8 @@ class SceneSessionTest(TempDirTestCase):
     def test_refreshPicksUpAddedImageAndChangedScene(self) -> None:
         self.touch("extras/A.0001.png")
         self.touch(SCENE_FILE, buildSceneText((("A", 1),)))
-        svg = SvgWorkflow(lambda path: (True, "opened"), lambda svgPath, pngPath: (True, "ok"))
         said: list[str] = []
-        session = ProjectSession(self.root, lambda path: (True, "opened"), said.append, svg)
+        session = makeSession(self.root, said.append)
         self.assertEqual(dict(session.categoryCounts())[SCENE_CATEGORY], 1)
         self.touch("extras/A.0002.png")
         self.rewrite(SCENE_FILE, buildSceneText((("A", 1), ("A", 2))))
@@ -76,7 +73,6 @@ class SceneSessionTest(TempDirTestCase):
     def test_unreadableSceneIsMentionedInTheStatus(self) -> None:
         self.touch("extras/A.0001.png")
         self.touch("scenes/bad.tnz", b"<tnz")
-        svg = SvgWorkflow(lambda path: (True, "opened"), lambda svgPath, pngPath: (True, "ok"))
         said: list[str] = []
-        ProjectSession(self.root, lambda path: (True, "opened"), said.append, svg)
+        makeSession(self.root, said.append)
         self.assertIn("cannot read 1 scene", said[-1])

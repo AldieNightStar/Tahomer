@@ -1,7 +1,13 @@
 import os
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+
+from tahomer.aliases import Result, Say
+from tahomer.kra_workflow import KraWorkflow
+from tahomer.session import ProjectSession
+from tahomer.svg_workflow import SvgWorkflow
 
 ONE_SECOND_NS = 1_000_000_000
 LEVEL_TEMPLATE = '<level id="{id}">{name}<info/><path>"+extras\\\\{name}..png"</path></level>'
@@ -10,6 +16,27 @@ SCENE_TEMPLATE = (
     '<tnz version="71.1"><levelSet><levels>{levels}</levels></levelSet>'
     '<xsheet><columns><levelColumn id="1"><cells>{cells}</cells></levelColumn></columns></xsheet></tnz>'
 )
+
+
+def okOpen(path: Path) -> Result:
+    return True, f"opened {path.name}"
+
+
+def okRender(sourcePath: Path, pngPath: Path) -> Result:
+    return True, "compiled"
+
+
+def okCreate(pngPath: Path, kraPath: Path) -> Result:
+    kraPath.write_bytes(b"kra")
+    return True, "created"
+
+
+def makeSession(
+    root: Path, say: Say, openFile: Callable[[Path], Result] = okOpen
+) -> ProjectSession:
+    svg = SvgWorkflow(openFile, okRender)
+    kra = KraWorkflow(openFile, okCreate)
+    return ProjectSession(root, say, svg, kra)
 
 
 def buildSceneText(frames: tuple[tuple[str, int], ...]) -> bytes:

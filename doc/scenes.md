@@ -42,4 +42,4 @@ Rows and columns start at 0 (Tahoma2D shows rows from 1).
 
 ## Cleaning unused PNGs
 
-`FrameLibrary.unusedFiles()` returns the PNGs that no scene uses. To stay safe it only looks at folders that contain at least one used PNG, so folders no scene touches (icons, references) are never listed. `buildPlan` refuses to give a list when there are no scenes or any scene could not be read, because every PNG would look unused. File > Clean... shows the list, then deletes each PNG together with its SVG.
+`FrameLibrary.unusedFiles()` returns the PNGs that no scene uses. To stay safe it only looks at folders that contain at least one used PNG, so folders no scene touches (icons, references) are never listed. `buildPlan` refuses to give a list when there are no scenes or any scene could not be read, because every PNG would look unused. File > Clean... shows the list, then deletes each PNG together with its KRA and SVG.

@@ -23,8 +23,10 @@ class ProjectViewActions:
     categories: Callable[[], tuple[tuple[str, int], ...]]
     search: Callable[[str, str | None], tuple[FrameFile, ...]]
     openText: Callable[[str, str | None], bool]
-    openFile: Callable[[FrameFile], bool]
+    editKra: Callable[[FrameFile], bool]
     doubleClickAction: Callable[[], DoubleClickAction]
+    compileKra: Callable[[FrameFile], None]
+    deleteKra: Callable[[FrameFile], None]
     editSvg: Callable[[FrameFile, bool], bool]
     compileSvg: Callable[[FrameFile], None]
     deleteSvg: Callable[[FrameFile], None]
@@ -72,7 +74,7 @@ class ProjectView(ttk.Frame):
         self._entry.bind("<Escape>", lambda event: self._clearSearch())
         addButton(bar, "Search", self._search)
         ttk.Label(bar, textvariable=self._count).pack(side="left", padx=ENTRY_PADDING)
-        addButton(bar, "Open in editor", self._openCurrent)
+        addButton(bar, "Edit in Krita", self._openCurrent)
         addButton(bar, "Copy name", self._copySelectedName)
         addButton(bar, "Refresh", self.refresh)
         addButton(bar, "Export results...", self._exportResults)
@@ -96,7 +98,7 @@ class ProjectView(ttk.Frame):
         elif action is DoubleClickAction.COPY_NAME:
             self._copyToClipboard(frameFile.frameId.label)
         else:
-            self._actions.openFile(frameFile)
+            self._actions.editKra(frameFile)
 
     def _onCategoryChosen(self, name: str) -> None:
         self._page = 0
@@ -149,7 +151,7 @@ class ProjectView(ttk.Frame):
         elif text != "":
             self._actions.openText(text, category)
         elif self._grid.selectedFile is not None:
-            self._actions.openFile(self._grid.selectedFile)
+            self._actions.editKra(self._grid.selectedFile)
 
     def _exportResults(self) -> None:
         self._actions.export(self._results)
@@ -175,7 +177,10 @@ class ProjectView(ttk.Frame):
 
     def _addEditItems(self, menu: tk.Menu, frameFile: FrameFile) -> None:
         actions = self._actions
-        menu.add_command(label="Open in editor", command=lambda: actions.openFile(frameFile))
+        menu.add_command(label="Edit in Krita", command=lambda: actions.editKra(frameFile))
+        menu.add_command(label="Compile from KRA", command=lambda: actions.compileKra(frameFile))
+        menu.add_command(label="Delete KRA...", command=lambda: actions.deleteKra(frameFile))
+        menu.add_separator()
         menu.add_command(label="Edit SVG", command=lambda: actions.editSvg(frameFile, False))
         menu.add_command(
             label="Edit SVG with image", command=lambda: actions.editSvg(frameFile, True)

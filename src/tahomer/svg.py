@@ -2,6 +2,8 @@ import base64
 import struct
 from pathlib import Path
 
+from tahomer.sidecar import sidecarPath
+
 SVG_SUFFIX = ".svg"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PNG_HEADER_SIZE = 24
@@ -23,7 +25,7 @@ ORIGINAL_LAYER = """  <g id="layer1" inkscape:groupmode="layer" inkscape:label="
 
 
 def svgPathFor(pngPath: str | Path) -> Path:
-    return Path(pngPath).with_suffix(SVG_SUFFIX)
+    return sidecarPath(pngPath, SVG_SUFFIX)
 
 
 def readPngBytes(pngPath: str | Path) -> bytes | None:

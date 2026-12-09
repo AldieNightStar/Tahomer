@@ -14,8 +14,11 @@ class DoubleClickTest(TempDirTestCase):
     def test_earlierValueSvgMeansInkscape(self) -> None:
         self.assertIs(parseDoubleClickAction("svg"), DoubleClickAction.INKSCAPE)
 
-    def test_configDefaultsToEditor(self) -> None:
-        self.assertIs(Config().doubleClick, DoubleClickAction.EDITOR)
+    def test_earlierValueEditorMeansKrita(self) -> None:
+        self.assertIs(parseDoubleClickAction("editor"), DoubleClickAction.KRITA)
+
+    def test_configDefaultsToKrita(self) -> None:
+        self.assertIs(Config().doubleClick, DoubleClickAction.KRITA)
 
     def test_choiceIsStoredInConfig(self) -> None:
         store = ConfigStore(self.root / "config.json", Config())
